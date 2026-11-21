@@ -15,8 +15,7 @@
             {% if item.link %}<a class="card-link" href="{{ item.link }}" target="_blank" rel="noopener">Open link <i class="bi bi-arrow-right"></i></a>{% endif %}
           </div>
         </article>
-      {% empty %}
-        <div class="empty-state">Add public timeline events from Django Admin.</div>
+
       {% endfor %}
     </div>
   </div>

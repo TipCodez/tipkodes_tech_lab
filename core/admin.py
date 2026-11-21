@@ -3,10 +3,7 @@ from django.contrib import admin
 from django.utils import timezone
 
 from .models import (
-    AIInteraction,
-    AISettings,
     BlogPost,
-    BlogComment,
     CareerTrack,
     Category,
     Certificate,
@@ -16,13 +13,10 @@ from .models import (
     DeploymentEntry,
     ExternalProfile,
     GalleryImage,
-    NewsletterSubscription,
-    PageView,
     Profile,
     Project,
     ProjectImage,
     PythonPost,
-    Reaction,
     Resume,
     Skill,
     Tag,
@@ -30,33 +24,12 @@ from .models import (
     TimelineEvent,
     Video,
 )
-from .ai import contact_assistance
 
 
 admin.site.site_header = "TIPKODES TECH LAB Admin"
 admin.site.site_title = "TIPKODES TECH LAB"
 admin.site.index_title = "Content Management"
 admin.site.index_template = "admin/index.html"
-
-
-@admin.register(AISettings)
-class AISettingsAdmin(admin.ModelAdmin):
-    list_display = ("assistant_name", "provider", "is_enabled", "updated_at")
-    fieldsets = (
-        ("Status", {"fields": ("is_enabled", "provider", "assistant_name", "welcome_message")}),
-        ("Prompt", {"fields": ("system_prompt", "max_context_items")}),
-        ("Models", {"fields": ("groq_model", "gemini_model")}),
-        ("Dates", {"fields": ("created_at", "updated_at")}),
-    )
-    readonly_fields = ("created_at", "updated_at")
-
-
-@admin.register(AIInteraction)
-class AIInteractionAdmin(admin.ModelAdmin):
-    list_display = ("channel", "provider", "model", "success", "created_at")
-    list_filter = ("channel", "provider", "success", "created_at")
-    search_fields = ("prompt", "response", "error")
-    readonly_fields = ("channel", "prompt", "response", "provider", "model", "success", "error", "session_key", "created_at", "updated_at")
 
 
 class ProfileAdminForm(forms.ModelForm):
@@ -101,7 +74,23 @@ class TagAdmin(admin.ModelAdmin):
 
 class ProjectImageInline(admin.TabularInline):
     model = ProjectImage
-    extra = 1
+    extra = 0
+    classes = ("collapse",)
+
+
+class HostedProjectFilter(admin.SimpleListFilter):
+    title = "live site"
+    parameter_name = "hosted"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "Has live URL"), ("no", "No live URL"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.exclude(live_demo_link="")
+        if self.value() == "no":
+            return queryset.filter(live_demo_link="")
+        return queryset
 
 
 @admin.register(CareerTrack)
@@ -116,16 +105,15 @@ class CareerTrackAdmin(admin.ModelAdmin):
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
     inlines = [ProjectImageInline]
-    list_display = ("title", "category", "career_track", "status", "featured", "updated_at")
-    list_filter = ("category", "status", "featured", "career_track")
-    search_fields = ("title", "short_description", "full_description", "technologies_used")
-    prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("created_at", "updated_at")
+    list_display = ("title", "github_link", "live_demo_link", "status", "is_public", "featured")
+    list_editable = ("github_link", "live_demo_link", "status", "is_public", "featured")
+    list_filter = (HostedProjectFilter, "is_public", "status", "featured", "category")
+    search_fields = ("title", "short_description", "full_description", "technologies_used", "github_link", "live_demo_link")
+    readonly_fields = ("slug",)
     fieldsets = (
-        ("Overview", {"fields": ("title", "slug", "category", "career_track", "short_description", "full_description", "featured")}),
-        ("Project Details", {"fields": ("problem_solved", "key_features", "technologies_used", "status", "date_started", "date_completed")}),
-        ("Media and Links", {"fields": ("main_image", "github_link", "live_demo_link", "video_demo_link", "pdf_documentation")}),
-        ("Dates", {"fields": ("created_at", "updated_at")}),
+        (None, {"fields": ("title", "short_description", "github_link", "live_demo_link", "status", "is_public", "featured")}),
+        ("Write-up and classification", {"classes": ("collapse",), "fields": ("full_description", "problem_solved", "key_features", "technologies_used", "category", "career_track", "date_started", "date_completed", "slug")}),
+        ("Media and documentation", {"classes": ("collapse",), "fields": ("main_image", "video_demo_link", "pdf_documentation")}),
     )
 
 
@@ -149,9 +137,8 @@ class BlogPostAdmin(admin.ModelAdmin):
     actions = ["publish_posts", "draft_posts", "archive_posts"]
     fieldsets = (
         ("Core Article", {"fields": ("title", "slug", "author", "category", "tags", "featured_image", "short_excerpt", "full_content")}),
-        ("AI Enhancements", {"fields": ("ai_summary", "ai_key_takeaways")}),
         ("SEO and Sharing", {"fields": ("seo_title", "meta_description", "canonical_url", "og_image")}),
-        ("Publishing", {"fields": ("reading_time", "status", "published_date", "featured")}),
+        ("Publishing", {"fields": ("status", "published_date", "featured")}),
         ("Dates", {"fields": ("created_at", "updated_at")}),
     )
 
@@ -192,25 +179,6 @@ class BlogPostAdmin(admin.ModelAdmin):
         return formfield
 
 
-@admin.action(description="Approve selected comments")
-def approve_comments(modeladmin, request, queryset):
-    queryset.update(is_approved=True)
-
-
-@admin.action(description="Unapprove selected comments")
-def unapprove_comments(modeladmin, request, queryset):
-    queryset.update(is_approved=False)
-
-
-@admin.register(BlogComment)
-class BlogCommentAdmin(admin.ModelAdmin):
-    list_display = ("name", "post", "is_approved", "created_at")
-    list_filter = ("is_approved", "created_at", "post")
-    search_fields = ("name", "email", "comment", "post__title")
-    readonly_fields = ("created_at", "updated_at")
-    actions = [approve_comments, unapprove_comments]
-
-
 @admin.register(GalleryImage)
 class GalleryImageAdmin(admin.ModelAdmin):
     list_display = ("title", "category", "date_uploaded")
@@ -221,8 +189,8 @@ class GalleryImageAdmin(admin.ModelAdmin):
 
 @admin.register(Video)
 class VideoAdmin(admin.ModelAdmin):
-    list_display = ("title", "category", "featured", "published_date")
-    list_filter = ("category", "featured")
+    list_display = ("title", "category", "featured", "published_date", "is_public")
+    list_filter = ("category", "featured", "is_public")
     search_fields = ("title", "description")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
@@ -230,8 +198,8 @@ class VideoAdmin(admin.ModelAdmin):
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    list_display = ("title", "issuing_organization", "category", "featured", "date_issued", "credential_id")
-    list_filter = ("category", "featured", "issuing_organization")
+    list_display = ("title", "issuing_organization", "category", "featured", "date_issued", "credential_id", "is_public")
+    list_filter = ("category", "featured", "issuing_organization", "is_public")
     search_fields = ("title", "issuing_organization", "description", "credential_id")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
@@ -280,8 +248,8 @@ class SkillAdmin(admin.ModelAdmin):
 
 @admin.register(PythonPost)
 class PythonPostAdmin(admin.ModelAdmin):
-    list_display = ("title", "python_area", "content_type", "difficulty_level", "date_created")
-    list_filter = ("python_area", "content_type", "difficulty_level")
+    list_display = ("title", "python_area", "content_type", "difficulty_level", "date_created", "is_public")
+    list_filter = ("python_area", "content_type", "difficulty_level", "is_public")
     search_fields = ("title", "description", "code_snippet")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
@@ -289,8 +257,8 @@ class PythonPostAdmin(admin.ModelAdmin):
 
 @admin.register(CloudPost)
 class CloudPostAdmin(admin.ModelAdmin):
-    list_display = ("title", "cloud_provider", "category", "featured", "date_published")
-    list_filter = ("cloud_provider", "category", "featured")
+    list_display = ("title", "cloud_provider", "category", "featured", "date_published", "is_public")
+    list_filter = ("cloud_provider", "category", "featured", "is_public")
     search_fields = ("title", "description", "tools_used", "steps_notes")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")
@@ -308,43 +276,10 @@ def mark_as_read(modeladmin, request, queryset):
     queryset.update(is_read=True)
 
 
-@admin.action(description="Generate AI assistance for selected messages")
-def generate_contact_assistance(modeladmin, request, queryset):
-    total = 0
-    for message in queryset[:10]:
-        contact_assistance(message)
-        total += 1
-    modeladmin.message_user(request, f"AI assistance generated for {total} contact message(s). Check AI interactions.")
-
-
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
     list_display = ("subject", "name", "email", "is_read", "created_at")
     list_filter = ("is_read", "created_at")
     search_fields = ("name", "email", "subject", "message")
     readonly_fields = ("name", "email", "subject", "message", "created_at", "updated_at")
-    actions = [mark_as_read, generate_contact_assistance]
-
-
-@admin.register(NewsletterSubscription)
-class NewsletterSubscriptionAdmin(admin.ModelAdmin):
-    list_display = ("email", "name", "is_active", "source", "created_at")
-    list_filter = ("is_active", "source", "created_at")
-    search_fields = ("email", "name")
-    readonly_fields = ("created_at", "updated_at")
-
-
-@admin.register(PageView)
-class PageViewAdmin(admin.ModelAdmin):
-    list_display = ("path", "ip_address", "created_at")
-    list_filter = ("created_at", "path")
-    search_fields = ("path", "user_agent", "referrer")
-    readonly_fields = ("path", "page_title", "ip_address", "user_agent", "referrer", "created_at", "updated_at")
-
-
-@admin.register(Reaction)
-class ReactionAdmin(admin.ModelAdmin):
-    list_display = ("content_object", "reaction_type", "session_key", "created_at")
-    list_filter = ("reaction_type", "created_at", "content_type")
-    search_fields = ("session_key",)
-    readonly_fields = ("content_type", "object_id", "reaction_type", "session_key", "ip_address", "created_at", "updated_at")
+    actions = [mark_as_read]

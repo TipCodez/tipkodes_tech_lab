@@ -5,20 +5,21 @@
 <section class="section-pad">
   <div class="container narrow">
     <form class="filter-bar" method="get">
-      {{ form.credential_id }}
+      <label>{{ form.credential_id.label }}{{ form.credential_id }}</label>
+      {{ form.credential_id.errors }}
       <button class="btn btn-lab" type="submit"><i class="bi bi-patch-check"></i> Verify</button>
     </form>
     {% if searched %}
       {% if certificate %}
         <div class="glass-card verification-card">
-          <span class="status-badge">Verified</span>
+          <span class="status-badge">Portfolio record</span>
           <h2>{{ certificate.title }}</h2>
-          <p>{{ certificate.description|default:"This credential exists in TIPKODES TECH LAB records." }}</p>
+          {% if certificate.description %}<p>{{ certificate.description }}</p>{% endif %}
           <dl>
             <dt>Issued By</dt><dd>{{ certificate.issuing_organization }}</dd>
             <dt>Credential ID</dt><dd>{{ certificate.credential_id }}</dd>
-            <dt>Date Issued</dt><dd>{{ certificate.date_issued|default:"Not set" }}</dd>
-            <dt>Expiry Date</dt><dd>{{ certificate.expiry_date|default:"No expiry recorded" }}</dd>
+            {% if certificate.date_issued %}<dt>Date Issued</dt><dd>{{ certificate.date_issued }}</dd>{% endif %}
+            {% if certificate.expiry_date %}<dt>Expiry Date</dt><dd>{{ certificate.expiry_date }}</dd>{% endif %}
           </dl>
           <div class="hero-actions">
             {% if certificate.verification_link %}<a class="btn btn-lab" href="{{ certificate.verification_link }}" target="_blank" rel="noopener">External Verification</a>{% endif %}

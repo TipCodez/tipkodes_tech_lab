@@ -4,8 +4,8 @@
 {% include "page_header.html" %}
 <section class="section-pad"><div class="container">
   <form class="filter-bar" method="get">
-    <input name="q" value="{{ request.GET.q }}" placeholder="Search career tracks">
-    <select name="category"><option value="">All tracks</option>{% for cat in categories %}<option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select>
+    <label>Search career tracks<input name="q" value="{{ request.GET.q }}"></label>
+    <select name="category" aria-label="category"><option value="">All tracks</option>{% for cat in categories %}<option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select>
     <button class="btn btn-lab" type="submit"><i class="bi bi-search"></i> Search</button>
   </form>
   <div class="row g-4">

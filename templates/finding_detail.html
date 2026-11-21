@@ -9,14 +9,14 @@
     <div class="row g-4">
       <div class="col-lg-8 content-stack">
         <section><h2>Description</h2>{{ finding.full_description|linebreaks }}</section>
-        <section><h2>Impact</h2>{{ finding.impact|default:"Impact details can be added from Admin."|linebreaks }}</section>
-        <section><h2>Steps to Reproduce</h2>{{ finding.steps_to_reproduce|default:"Steps can be added from Admin."|linebreaks }}</section>
-        <section><h2>Recommended Fix</h2>{{ finding.recommended_fix|default:"Recommended fix can be added from Admin."|linebreaks }}</section>
+        {% if finding.impact %}<section><h2>Impact</h2>{{ finding.impact|linebreaks }}</section>{% endif %}
+        {% if finding.steps_to_reproduce %}<section><h2>Steps to Reproduce</h2>{{ finding.steps_to_reproduce|linebreaks }}</section>{% endif %}
+        {% if finding.recommended_fix %}<section><h2>Recommended Fix</h2>{{ finding.recommended_fix|linebreaks }}</section>{% endif %}
       </div>
       <aside class="col-lg-4">
         <div class="glass-card side-panel">
           <h2>Finding Metadata</h2>
-          <dl><dt>Target</dt><dd>{{ finding.target_name|default:"Not set" }}</dd><dt>Type</dt><dd>{{ finding.target_type|default:"Not set" }}</dd><dt>Vulnerability</dt><dd>{{ finding.vulnerability_type }}</dd><dt>Status</dt><dd>{{ finding.status }}</dd><dt>Tools</dt><dd>{{ finding.tools_used|default:"Not set" }}</dd></dl>
+          <dl>{% if finding.target_name %}<dt>Target</dt><dd>{{ finding.target_name }}</dd>{% endif %}{% if finding.target_type %}<dt>Type</dt><dd>{{ finding.target_type }}</dd>{% endif %}<dt>Vulnerability</dt><dd>{{ finding.vulnerability_type }}</dd><dt>Status</dt><dd>{{ finding.status }}</dd>{% if finding.tools_used %}<dt>Tools</dt><dd>{{ finding.tools_used }}</dd>{% endif %}</dl>
           {% if finding.proof_screenshot %}<img class="side-image" src="{{ finding.proof_screenshot.url }}" alt="{{ finding.title }} screenshot">{% endif %}
           {% if finding.pdf_report %}<a class="btn btn-lab w-100" href="{{ finding.pdf_report.url }}"><i class="bi bi-download"></i> Download Report</a>{% endif %}
         </div>

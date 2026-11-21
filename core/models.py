@@ -118,10 +118,10 @@ class SluggedModel(TimeStampedModel):
 
 
 class Profile(TimeStampedModel):
-    full_name = models.CharField(max_length=160, default="Raphael Tibil Punobyin")
-    professional_title = models.CharField(max_length=180, default="BSc. Computer Science Student | AWS Certified Cloud Practitioner | Cybersecurity Enthusiast | Python Developer")
-    tagline = models.CharField(max_length=220, default="Cybersecurity, Python, Cloud Computing, and Real-World Tech Projects")
-    short_bio = models.TextField(default="I am a BSc. Computer Science student at the University of Energy and Natural Resources with a strong passion for technology, Python backend development, networking, cybersecurity, online instruction, graphic design, and video editing.")
+    full_name = models.CharField(max_length=160)
+    professional_title = models.CharField(max_length=180, blank=True)
+    tagline = models.CharField(max_length=220, blank=True)
+    short_bio = models.TextField(blank=True)
     biography = models.TextField(blank=True)
     education = models.TextField(blank=True)
     technology_journey = models.TextField(blank=True)
@@ -228,7 +228,13 @@ class CareerTrack(SluggedModel):
         return reverse("career_track_detail", kwargs={"slug": self.slug})
 
 
+class ProjectQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(is_public=True)
+
+
 class Project(SluggedModel):
+    objects = ProjectQuerySet.as_manager()
     class Status(models.TextChoices):
         COMPLETED = "Completed", "Completed"
         IN_PROGRESS = "In Progress", "In Progress"
@@ -239,20 +245,21 @@ class Project(SluggedModel):
 
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={"category_type": "project"})
     career_track = models.ForeignKey(CareerTrack, on_delete=models.SET_NULL, null=True, blank=True, related_name="projects")
-    short_description = models.CharField(max_length=300)
-    full_description = models.TextField()
+    short_description = models.CharField(max_length=300, verbose_name="Summary")
+    full_description = models.TextField(blank=True)
     problem_solved = models.TextField(blank=True)
     key_features = models.TextField(blank=True)
     technologies_used = models.CharField(max_length=260, blank=True)
     main_image = models.ImageField(upload_to="projects/", blank=True, validators=[validate_image_file])
-    github_link = models.URLField(blank=True)
-    live_demo_link = models.URLField(blank=True)
+    github_link = models.URLField(blank=True, verbose_name="Repository URL")
+    live_demo_link = models.URLField(blank=True, verbose_name="Live site URL")
     video_demo_link = models.URLField(blank=True)
     pdf_documentation = models.FileField(upload_to="projects/docs/", blank=True, validators=[validate_pdf_file])
     date_started = models.DateField(null=True, blank=True)
     date_completed = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.IN_PROGRESS)
     featured = models.BooleanField(default=False)
+    is_public = models.BooleanField(default=False, verbose_name="Published")
 
     class Meta:
         ordering = ["-featured", "-created_at"]
@@ -308,7 +315,14 @@ class CyberFinding(SluggedModel):
         return reverse("finding_detail", kwargs={"slug": self.slug})
 
 
+class BlogPostQuerySet(models.QuerySet):
+    def published(self):
+        return self.filter(status=self.model.Status.PUBLISHED).exclude(category__category_type="blog", category__name__iexact="AI Drafts")
+
+
 class BlogPost(SluggedModel):
+    objects = BlogPostQuerySet.as_manager()
+
     class Status(models.TextChoices):
         DRAFT = "Draft", "Draft"
         PUBLISHED = "Published", "Published"
@@ -320,9 +334,6 @@ class BlogPost(SluggedModel):
     featured_image = models.ImageField(upload_to="blogs/", blank=True, validators=[validate_image_file])
     short_excerpt = models.CharField(max_length=320)
     full_content = models.TextField()
-    ai_summary = models.TextField(blank=True)
-    ai_key_takeaways = models.TextField(blank=True, help_text="One takeaway per line.")
-    reading_time = models.PositiveIntegerField(default=3, help_text="Minutes")
     seo_title = models.CharField(max_length=180, blank=True)
     meta_description = models.CharField(max_length=320, blank=True)
     canonical_url = models.URLField(blank=True)
@@ -353,6 +364,7 @@ class BlogComment(TimeStampedModel):
 
 
 class Certificate(SluggedModel):
+    is_public = models.BooleanField(default=True, verbose_name="Published")
     issuing_organization = models.CharField(max_length=180)
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={"category_type": "certificate"})
     description = models.TextField(blank=True)
@@ -450,54 +462,6 @@ class DeploymentEntry(TimeStampedModel):
         return f"{self.get_section_display()} - {self.title}"
 
 
-class AISettings(TimeStampedModel):
-    class Provider(models.TextChoices):
-        AUTO = "auto", "Auto"
-        GROQ = "groq", "Groq"
-        GEMINI = "gemini", "Gemini"
-        LOCAL = "local", "Local fallback"
-
-    is_enabled = models.BooleanField(default=True)
-    provider = models.CharField(max_length=20, choices=Provider.choices, default=Provider.AUTO)
-    assistant_name = models.CharField(max_length=80, default="TIPKODES AI Assistant")
-    welcome_message = models.CharField(max_length=240, default="Ask me about Raphael, projects, cybersecurity findings, Python, cloud, videos, certificates, or how to connect.")
-    system_prompt = models.TextField(default="You are TIPKODES AI Assistant. Answer from the provided TIPKODES TECH LAB context. Be helpful, concise, honest, and direct users to the contact page when needed.")
-    groq_model = models.CharField(max_length=80, default="llama-3.1-8b-instant")
-    gemini_model = models.CharField(max_length=80, default="gemini-1.5-flash")
-    max_context_items = models.PositiveIntegerField(default=18)
-
-    class Meta:
-        verbose_name = "AI settings"
-        verbose_name_plural = "AI settings"
-
-    def __str__(self):
-        return self.assistant_name
-
-
-class AIInteraction(TimeStampedModel):
-    class Channel(models.TextChoices):
-        PUBLIC_CHAT = "public_chat", "Public Chat"
-        ADMIN_ASSISTANT = "admin_assistant", "Admin Assistant"
-        SMART_SEARCH = "smart_search", "Smart Search"
-        CONTACT_ASSISTANT = "contact_assistant", "Contact Assistant"
-        CONTENT_SUMMARY = "content_summary", "Content Summary"
-
-    channel = models.CharField(max_length=40, choices=Channel.choices)
-    prompt = models.TextField()
-    response = models.TextField(blank=True)
-    provider = models.CharField(max_length=30, blank=True)
-    model = models.CharField(max_length=100, blank=True)
-    success = models.BooleanField(default=True)
-    error = models.TextField(blank=True)
-    session_key = models.CharField(max_length=80, blank=True)
-
-    class Meta:
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"{self.get_channel_display()} - {self.created_at:%Y-%m-%d %H:%M}"
-
-
 class Skill(TimeStampedModel):
     class Level(models.TextChoices):
         BEGINNER = "Beginner", "Beginner"
@@ -520,6 +484,7 @@ class Skill(TimeStampedModel):
 
 
 class PythonPost(SluggedModel):
+    is_public = models.BooleanField(default=True, verbose_name="Published")
     class Difficulty(models.TextChoices):
         BEGINNER = "Beginner", "Beginner"
         INTERMEDIATE = "Intermediate", "Intermediate"
@@ -542,6 +507,7 @@ class PythonPost(SluggedModel):
 
 
 class CloudPost(SluggedModel):
+    is_public = models.BooleanField(default=True, verbose_name="Published")
     cloud_provider = models.CharField(max_length=80, blank=True)
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={"category_type": "cloud"})
     description = models.TextField()
@@ -572,6 +538,7 @@ class GalleryImage(SluggedModel):
 
 
 class Video(SluggedModel):
+    is_public = models.BooleanField(default=True, verbose_name="Published")
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, limit_choices_to={"category_type": "video"})
     description = models.TextField(blank=True)
     youtube_embed_url = models.URLField()

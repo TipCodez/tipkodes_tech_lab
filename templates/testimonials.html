@@ -12,8 +12,7 @@
           <h2>{{ item.name }}</h2>
           <span>{{ item.role }}{% if item.organization %} · {{ item.organization }}{% endif %}</span>
         </article>
-      {% empty %}
-        <div class="empty-state">Add public testimonials from Django Admin.</div>
+
       {% endfor %}
     </div>
     {% include "pagination.html" %}

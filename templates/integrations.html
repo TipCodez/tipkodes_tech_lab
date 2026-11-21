@@ -11,7 +11,7 @@
             <div class="card-body">
               <div class="meta-row"><span>{{ profile.get_platform_display }}</span><span>{{ profile.username }}</span></div>
               <h3>{{ profile.display_name }}</h3>
-              <p>{{ profile.headline|default:"Add profile summary from Django Admin." }}</p>
+              {% if profile.headline %}<p>{{ profile.headline }}</p>{% endif %}
               <div class="stats-grid compact-stats">
                 <div><strong>{{ profile.followers }}</strong><span>Followers</span></div>
                 <div><strong>{{ profile.public_items }}</strong><span>{% if profile.platform == "github" %}Repos{% else %}Videos{% endif %}</span></div>
@@ -25,8 +25,7 @@
             {% endif %}
           </article>
         </div>
-      {% empty %}
-        <div class="col"><div class="empty-state">Add GitHub or YouTube profiles from Django Admin.</div></div>
+
       {% endfor %}
     </div>
   </div>

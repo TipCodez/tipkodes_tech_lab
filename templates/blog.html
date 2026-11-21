@@ -1,37 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Blog | TIPKODES TECH LAB{% endblock %}
 {% block content %}
-{% include "page_header.html" with page_title="Blog" page_subtitle="Cybersecurity, Python, cloud, Django, AI, research, career notes, and project tutorials." %}
-
-{% if featured_posts %}
-<section class="section-pad pb-0">
-  <div class="container">
-    <div class="section-heading compact">
-      <div>
-        <p class="eyebrow">Featured</p>
-        <h2>Editor Picks</h2>
-      </div>
-    </div>
-    <div class="row g-4">
-      {% for item in featured_posts %}
-        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
+{% include "page_header.html" with page_title="Blog" page_subtitle="Technical articles and project write-ups." %}
 
 <section class="section-pad">
   <div class="container">
     <form class="filter-bar blog-filter" method="get">
-      <input name="q" value="{{ request.GET.q }}" placeholder="Search blog">
-      <select name="category">
+      <label>Search blog<input name="q" value="{{ request.GET.q }}"></label>
+      <select name="category" aria-label="category">
         <option value="">All categories</option>
         {% for cat in categories %}
           <option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
         {% endfor %}
       </select>
-      <select name="tag">
+      <select name="tag" aria-label="tag">
         <option value="">All tags</option>
         {% for tag in tags %}
           <option value="{{ tag.slug }}" {% if request.GET.tag == tag.slug %}selected{% endif %}>{{ tag.name }}</option>
@@ -39,14 +21,6 @@
       </select>
       <button class="btn btn-lab" type="submit"><i class="bi bi-search"></i> Search</button>
     </form>
-
-    {% if tags %}
-      <div class="tag-filter-row">
-        {% for tag in tags %}
-          <a href="?tag={{ tag.slug }}" {% if request.GET.tag == tag.slug %}class="active"{% endif %}>#{{ tag.name }}</a>
-        {% endfor %}
-      </div>
-    {% endif %}
 
     <div class="row g-4">
       {% for item in items %}

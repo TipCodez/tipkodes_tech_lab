@@ -1,42 +1,62 @@
 {% extends "base.html" %}
 {% load core_extras %}
 {% block title %}{{ project.title }} | TIPKODES TECH LAB{% endblock %}
+{% block meta_description %}{{ project.short_description }}{% endblock %}
 {% block content %}
 <section class="detail-hero">
   <div class="container">
-    <span class="status-badge">{{ project.status }}</span>
+    <a class="card-link" href="{% url 'projects' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i> All projects</a>
     <h1>{{ project.title }}</h1>
     <p>{{ project.short_description }}</p>
-    <div class="hero-actions">
-      {% if project.github_link %}<a class="btn btn-lab" href="{{ project.github_link }}" target="_blank" rel="noopener"><i class="bi bi-github"></i> GitHub</a>{% endif %}
-      {% if project.live_demo_link %}<a class="btn btn-ghost" href="{{ project.live_demo_link }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> Live Demo</a>{% endif %}
-      {% if project.pdf_documentation %}<a class="btn btn-ghost" href="{{ project.pdf_documentation.url }}"><i class="bi bi-download"></i> PDF Docs</a>{% endif %}
-      <a class="btn btn-ghost" href="{% url 'project_report' project.slug %}"><i class="bi bi-file-earmark-pdf"></i> Project Report</a>
-    </div>
-    {% include "reaction_panel.html" with reaction_model="project" reaction_object=project reaction_summary=reaction_summary %}
+    <span class="status-badge">{{ project.get_status_display }}</span>
+    {% if project.github_link or project.live_demo_link or project.pdf_documentation or project.video_demo_link %}
+      <div class="hero-actions mt-3">
+        {% if project.live_demo_link %}<a class="btn btn-lab" href="{{ project.live_demo_link }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Live site</a>{% endif %}
+        {% if project.github_link %}<a class="btn btn-ghost" href="{{ project.github_link }}" target="_blank" rel="noopener">Source code</a>{% endif %}
+        {% if project.pdf_documentation %}<a class="btn btn-ghost" href="{{ project.pdf_documentation.url }}">Project documentation</a>{% endif %}
+        {% if project.video_demo_link %}<a class="btn btn-ghost" href="{{ project.video_demo_link }}" target="_blank" rel="noopener">Video demo</a>{% endif %}
+      </div>
+    {% endif %}
   </div>
 </section>
+{% with images=project.images.all technologies=project.technologies_used|split_csv %}
+{% if project.full_description or project.problem_solved or project.key_features or project.main_image or images or technologies or project.category or project.date_started or project.date_completed %}
 <section class="section-pad">
   <div class="container">
     <div class="row g-4">
-      <div class="col-lg-8">
+      {% if project.full_description or project.problem_solved or project.key_features or project.main_image or images %}
+      <div class="col-lg">
         <div class="content-stack">
-          <section><h2>Overview</h2>{{ project.full_description|linebreaks }}</section>
-          <section><h2>Problem Solved</h2>{{ project.problem_solved|default:"Add the problem this project solves from Admin."|linebreaks }}</section>
-          <section><h2>Key Features</h2>{{ project.key_features|default:"Add key features from Admin."|linebreaks }}</section>
+          {% if project.main_image %}<div class="media-frame"><img src="{{ project.main_image.url }}" alt="{{ project.title }}"></div>{% endif %}
+          {% if project.full_description %}<section><h2>Overview</h2>{{ project.full_description|linebreaks }}</section>{% endif %}
+          {% if project.problem_solved %}<section><h2>Problem Solved</h2>{{ project.problem_solved|linebreaks }}</section>{% endif %}
+          {% if project.key_features %}<section><h2>Key Features</h2>{{ project.key_features|linebreaks }}</section>{% endif %}
         </div>
+        {% if images %}
         <div class="gallery-strip">
-          {% for shot in project.images.all %}<figure><img src="{{ shot.image.url }}" alt="{{ shot.caption }}"><figcaption>{{ shot.caption }}</figcaption></figure>{% endfor %}
+          {% for shot in images %}<figure><img src="{{ shot.image.url }}" alt="{{ shot.caption|default:project.title }}" loading="lazy">{% if shot.caption %}<figcaption>{{ shot.caption }}</figcaption>{% endif %}</figure>{% endfor %}
         </div>
+        {% endif %}
       </div>
+      {% endif %}
+      {% if technologies or project.category or project.date_started or project.date_completed %}
       <aside class="col-lg-4">
-        <div class="glass-card side-panel">
-          <h2>Project Stack</h2>
-          <div class="chip-row">{% for tech in project.technologies_used|split_csv %}<span>{{ tech }}</span>{% empty %}<span>Add technologies</span>{% endfor %}</div>
-          <dl><dt>Category</dt><dd>{{ project.category.name|default:"Not set" }}</dd><dt>Career Track</dt><dd>{{ project.career_track.title|default:"Not linked" }}</dd><dt>Started</dt><dd>{{ project.date_started|default:"Not set" }}</dd><dt>Completed</dt><dd>{{ project.date_completed|default:"Not set" }}</dd></dl>
+        <div class="side-panel">
+          <h2>Project Details</h2>
+          {% if technologies %}<div class="chip-row">{% for tech in technologies %}<span>{{ tech }}</span>{% endfor %}</div>{% endif %}
+          {% if project.category or project.date_started or project.date_completed %}
+          <dl>
+            {% if project.category %}<dt>Category</dt><dd>{{ project.category.name }}</dd>{% endif %}
+            {% if project.date_started %}<dt>Started</dt><dd>{{ project.date_started }}</dd>{% endif %}
+            {% if project.date_completed %}<dt>Completed</dt><dd>{{ project.date_completed }}</dd>{% endif %}
+          </dl>
+          {% endif %}
         </div>
       </aside>
+      {% endif %}
     </div>
   </div>
 </section>
+{% endif %}
+{% endwith %}
 {% endblock %}

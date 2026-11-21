@@ -4,6 +4,7 @@
 {% include "page_header.html" with page_title="System Architecture" page_subtitle="How TIPKODES TECH LAB is structured for development, security, content management, and deployment." %}
 <section class="section-pad">
   <div class="container">
+{% if architecture_entries %}
     <div class="architecture-grid">
       {% for entry in architecture_entries %}
         <article class="glass-card architecture-card reveal">
@@ -13,23 +14,24 @@
         </article>
       {% endfor %}
     </div>
+    {% endif %}
     <div class="content-stack mt-4">
+{% if checklist_entries %}
       <section>
         <h2>Production Checklist</h2>
         {% for entry in checklist_entries %}
           <p><strong>{{ entry.title }}:</strong> {{ entry.description }}</p>
-        {% empty %}
-          <p>Set a strong SECRET_KEY, configure ALLOWED_HOSTS, connect PostgreSQL through DATABASE_URL, run collectstatic, enable HTTPS, configure SECURE_SSL_REDIRECT and HSTS after SSL is confirmed, and move media to Cloudinary or another durable object store.</p>
         {% endfor %}
       </section>
+      {% endif %}
+{% if target_entries %}
       <section>
         <h2>Deployment Targets</h2>
         {% for entry in target_entries %}
           <p><strong>{{ entry.title }}:</strong> {{ entry.description }}</p>
-        {% empty %}
-          <p>The project is ready to adapt for Koyeb, Render, PythonAnywhere, VPS hosting, or any platform that supports Django, Gunicorn, PostgreSQL, environment variables, and static file serving.</p>
         {% endfor %}
       </section>
+      {% endif %}
     </div>
   </div>
 </section>

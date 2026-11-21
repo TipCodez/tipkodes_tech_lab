@@ -5,8 +5,8 @@
 {% include "page_header.html" with page_title="Search Results" page_subtitle="Global search across projects, blog posts, findings, videos, certificates, gallery, Python, and cloud." %}
 <section class="section-pad"><div class="container narrow">
   <form class="filter-bar advanced-search" method="get">
-    <input name="q" value="{{ query }}" placeholder="Search the lab">
-    <select name="type">
+    <label>Search the lab<input name="q" value="{{ query }}"></label>
+    <select name="type" aria-label="type">
       <option value="all" {% if selected_type == "all" %}selected{% endif %}>All types</option>
       <option value="project" {% if selected_type == "project" %}selected{% endif %}>Projects</option>
       <option value="blog" {% if selected_type == "blog" %}selected{% endif %}>Blog</option>
@@ -19,28 +19,15 @@
       <option value="python" {% if selected_type == "python" %}selected{% endif %}>Python</option>
       <option value="cloud" {% if selected_type == "cloud" %}selected{% endif %}>Cloud</option>
     </select>
-    <input type="date" name="from" value="{{ date_from }}">
-    <input type="date" name="to" value="{{ date_to }}">
-    <select name="sort">
+    <input type="date" aria-label="Date from" name="from" value="{{ date_from }}">
+    <input type="date" aria-label="Date to" name="to" value="{{ date_to }}">
+    <select name="sort" aria-label="sort">
       <option value="newest" {% if selected_sort == "newest" %}selected{% endif %}>Newest</option>
       <option value="oldest" {% if selected_sort == "oldest" %}selected{% endif %}>Oldest</option>
       <option value="title" {% if selected_sort == "title" %}selected{% endif %}>Title</option>
     </select>
     <button class="btn btn-lab" type="submit"><i class="bi bi-search"></i> Search</button>
   </form>
-  <div class="analytics-strip">
-    <span><strong>{{ analytics.total_page_views }}</strong> tracked page views</span>
-    {% for path in analytics.popular_paths %}<span>{{ path.path }}: {{ path.total }}</span>{% endfor %}
-  </div>
-  <section class="ai-search-panel">
-    <h2>AI Smart Search</h2>
-    <form id="aiSearchForm" data-search-url="{% url 'ai_smart_search' %}">
-      {% csrf_token %}
-      <input type="text" name="q" value="{{ query }}" placeholder="Ask for recommendations across the lab">
-      <button class="btn btn-lab" type="submit"><i class="bi bi-stars"></i> Ask AI</button>
-    </form>
-    <div class="ai-search-result" id="aiSearchResult" hidden></div>
-  </section>
   <div class="stack-list search-list">
     {% for row in items %}
       <a href="{{ row.url }}">

@@ -5,7 +5,6 @@ from django import template
 from django.utils.html import conditional_escape, escape, linebreaks
 from django.utils.safestring import mark_safe
 
-from core.models import Reaction
 
 
 register = template.Library()
@@ -157,7 +156,7 @@ def render_blog_content(value):
         if not is_safe_media_url(raw_url):
             return ""
         caption = data.get("caption") or data.get("title") or ""
-        alt = data.get("alt") or caption or "Blog image"
+        alt = data.get("alt") or caption or ""
         size = (data.get("size") or "wide").lower()
         size_class = "is-compact" if size == "compact" else "is-full" if size == "full" else "is-wide"
         caption_html = f'<figcaption>{escape(caption)}</figcaption>' if caption else ""
@@ -253,16 +252,3 @@ def render_blog_content(value):
         html = html.replace(f"<p>{token}</p>", block)
         html = html.replace(token, block)
     return mark_safe(html)
-
-
-@register.simple_tag
-def reaction_summary_for(obj):
-    if not obj:
-        return {}
-    from django.contrib.contenttypes.models import ContentType
-
-    content_type = ContentType.objects.get_for_model(obj)
-    summary = {choice: 0 for choice, _label in Reaction.ReactionType.choices}
-    for reaction_type in Reaction.objects.filter(content_type=content_type, object_id=obj.pk).values_list("reaction_type", flat=True):
-        summary[reaction_type] = summary.get(reaction_type, 0) + 1
-    return summary

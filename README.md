@@ -1,35 +1,13 @@
 # TIPKODES TECH LAB
 
-TIPKODES TECH LAB is a full-stack Django and Bootstrap 5 portfolio platform for cybersecurity findings, Python growth, cloud computing notes, software projects, blogs, videos, gallery images, certificates, skills, resume/CV, and contact messages.
-
-The project is admin-powered, responsive, animated, media-ready, and designed as a personal technology lab rather than a simple static portfolio.
+TIPKODES TECH LAB is a Django and Bootstrap portfolio for projects, technical writing, research, credentials, and a CV.
 
 ## Features
 
-- Django Admin content management for all major modules
-- Projects with categories, career tracks, screenshots, GitHub, live demo, video, and PDF documentation
-- Cybersecurity findings with severity badges, ethical disclaimer, reports, screenshots, filters, and search
-- Python career posts for scripts, automation tools, Django apps, APIs, snippets, and notes
-- Cloud computing posts for providers, architecture diagrams, deployment notes, and cloud security
-- Blog system with categories, tags, featured posts, reading time, and share links
-- Gallery with image modal previews and category filters
-- YouTube video embeds with detail pages
-- Certificates with images, PDFs, credential IDs, and verification links
-- Skills grouped by category and linked to projects
-- Online resume/CV page with downloadable PDF
-- Contact form that saves messages in the database
-- Optional contact email notifications when SMTP environment variables are configured
-- Global search across projects, blogs, findings, videos, certificates, gallery, Python, and cloud posts
-- Advanced search with type, date range, sorting, and highlighted terms
-- Newsletter subscriptions
-- Page-view analytics
-- Content reactions
-- Generated project report PDF downloads
-- Certificate verification by credential ID
-- Testimonials and learning timeline pages
-- GitHub and YouTube profile integration records
-- Deployment and system architecture page
-- Pagination, custom 404/500 pages, media upload validation, and production-ready environment variables
+- Project portfolio with screenshots, repository links, and live sites
+- Writing, research findings, certificates, and downloadable CV and project documents
+- Search across published work and a contact form that saves messages
+- Django Admin for editing content and controlling what is published
 
 ## Tech Stack
 
@@ -60,10 +38,8 @@ tipkodes_tech_lab/
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py seed_lab_sample
 python manage.py runserver
 ```
 
@@ -146,32 +122,16 @@ For media uploads on Render, local uploaded files are not durable across deploys
 
 For manual free Web Service setup, copy the values from `render.env.example` into Render's Environment tab.
 
-## Admin Usage Guide
+## Updating Projects
 
-1. Create categories first. Choose the correct category type for each module.
-2. Add profile and resume records.
-3. Add career tracks for cybersecurity, Python, cloud, web development, AI, research, and software engineering.
-4. Add projects, screenshots, findings, blog posts, gallery images, videos, certificates, and skills.
-5. Mark selected projects, blogs, videos, certificates, or cloud posts as featured to show them on the home page.
-6. Review contact messages in Django Admin and mark them as read.
+1. Open Django Admin and select **Manage projects**. For entries with a live URL, select **Manage hosted projects**.
+2. Edit repository URLs, live site URLs, status, and publication or featured flags directly in the list. Select **Save** once per page after editing.
+3. Open a project title to change its summary, write-up, screenshots, or attachments. Leave optional fields blank when you have no verified information to add.
+4. New projects start unpublished. Add a title and summary, verify any links, and check **Published** when the project is ready. On the public Projects page, select **With a live site** to show hosted work.
 
-## Screenshots
+## Upgrading an Existing Site
 
-Add screenshots in `static/images/` or upload live screenshots through the Gallery and ProjectImage models.
-
-## Future Improvements
-
-- PostgreSQL production database
-- Cloudinary media storage
-- Custom admin dashboard
-- Dark/light mode toggle
-- Visitor analytics
-- Newsletter subscription
-- Blog comments
-- Two-factor admin login
-- Email notifications
-- Rate limiting
-- Koyeb, Render, PythonAnywhere, or other cloud deployment
+Back up the database before running `python manage.py migrate`. The migration keeps existing projects published and hides recognized demo records. It also archives posts in the former AI Drafts category and removes the old AI settings, interaction history, generated metadata, and reading-time fields. Ordinary blog text is retained. Remove unused provider credentials from the hosting environment after deploying the upgrade.
 
 ## Author
 

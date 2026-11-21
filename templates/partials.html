@@ -2,23 +2,26 @@
 {% comment %}Shared include fragments selected by card_type and object context.{% endcomment %}
 {% if card_type == "project" %}
 <article class="lab-card h-100 reveal">
-  <div class="media-frame">{% if item.main_image %}<img src="{{ item.main_image.url }}" alt="{{ item.title }}">{% else %}<div class="placeholder-visual"><i class="bi bi-code-slash"></i></div>{% endif %}</div>
+  {% if item.main_image %}<div class="media-frame"><img src="{{ item.main_image.url }}" alt="{{ item.title }}"></div>{% endif %}
   <div class="card-body">
     <div class="meta-row"><span>{{ item.category.name|default:"Project" }}</span><span class="status-badge">{{ item.status }}</span></div>
     <h3>{{ item.title }}</h3>
     <p>{{ item.short_description }}</p>
-    <div class="chip-row">{% for tech in item.technologies_used|split_csv|slice:":4" %}<span>{{ tech }}</span>{% endfor %}</div>
-    <a class="card-link" href="{{ item.get_absolute_url }}">View project <i class="bi bi-arrow-right"></i></a>
+    {% if item.technologies_used %}<div class="chip-row">{% for tech in item.technologies_used|split_csv|slice:":4" %}<span>{{ tech }}</span>{% endfor %}</div>{% endif %}
+    <div class="hero-actions">
+      <a class="card-link" href="{{ item.get_absolute_url }}">View project <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      {% if item.live_demo_link %}<a class="card-link" href="{{ item.live_demo_link }}" target="_blank" rel="noopener">Live site <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+    </div>
   </div>
 </article>
 {% elif card_type == "blog" %}
 <article class="lab-card h-100 reveal">
-  <div class="media-frame">{% if item.featured_image %}<img src="{{ item.featured_image.url }}" alt="{{ item.title }}">{% else %}<div class="placeholder-visual"><i class="bi bi-journal-code"></i></div>{% endif %}</div>
+  {% if item.featured_image %}<div class="media-frame"><img src="{{ item.featured_image.url }}" alt="{{ item.title }}"></div>{% endif %}
   <div class="card-body">
     <div class="meta-row"><span>{{ item.category.name|default:"Blog" }}</span><span>{{ item.published_date|date:"M d, Y" }}</span></div>
     <h3>{{ item.title }}</h3>
     <p>{{ item.short_excerpt }}</p>
-    <div class="chip-row">{% for tag in item.tags.all|slice:":3" %}<span>#{{ tag.name }}</span>{% empty %}<span>{{ item.reading_time }} min read</span>{% endfor %}</div>
+    {% with tags=item.tags.all|slice:":3" %}{% if tags %}<div class="chip-row">{% for tag in tags %}<span>#{{ tag.name }}</span>{% endfor %}</div>{% endif %}{% endwith %}
     <a class="card-link" href="{{ item.get_absolute_url }}">Read article <i class="bi bi-arrow-right"></i></a>
   </div>
 </article>
@@ -33,20 +36,18 @@
   </div>
 </article>
 {% elif card_type == "certificate" %}
-{% reaction_summary_for item as cert_reactions %}
 <article class="lab-card h-100 reveal">
-  <div class="media-frame">{% if item.certificate_image %}<img src="{{ item.certificate_image.url }}" alt="{{ item.title }}">{% else %}<div class="placeholder-visual"><i class="bi bi-award"></i></div>{% endif %}</div>
+  {% if item.certificate_image %}<div class="media-frame"><img src="{{ item.certificate_image.url }}" alt="{{ item.title }}"></div>{% endif %}
   <div class="card-body">
     <div class="meta-row"><span>{{ item.category.name|default:"Certificate" }}</span><span>{{ item.date_issued|date:"Y" }}</span></div>
     <h3>{{ item.title }}</h3>
     <p>{{ item.issuing_organization }}</p>
     {% if item.certificate_pdf %}<a class="card-link" href="{{ item.certificate_pdf.url }}">Download PDF <i class="bi bi-download"></i></a>{% endif %}
-    {% include "reaction_panel.html" with reaction_model="certificate" reaction_object=item reaction_summary=cert_reactions %}
   </div>
 </article>
 {% elif card_type == "video" %}
 <article class="lab-card h-100 reveal">
-  <div class="media-frame">{% if item.thumbnail_image %}<img src="{{ item.thumbnail_image.url }}" alt="{{ item.title }}">{% else %}<div class="placeholder-visual"><i class="bi bi-play-circle"></i></div>{% endif %}</div>
+  {% if item.thumbnail_image %}<div class="media-frame"><img src="{{ item.thumbnail_image.url }}" alt="{{ item.title }}"></div>{% endif %}
   <div class="card-body">
     <div class="meta-row"><span>{{ item.category.name|default:"Video" }}</span><span>{{ item.published_date|date:"M d, Y" }}</span></div>
     <h3>{{ item.title }}</h3>

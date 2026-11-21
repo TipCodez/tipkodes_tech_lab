@@ -4,10 +4,11 @@
 {% include "page_header.html" %}
 <section class="section-pad">
   <div class="container">
-    <form class="filter-bar" method="get">
-      <input name="q" value="{{ request.GET.q }}" placeholder="Search projects">
-      <input name="technology" value="{{ request.GET.technology }}" placeholder="Technology">
-      <select name="category"><option value="">All categories</option>{% for cat in categories %}<option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select>
+    <form class="filter-bar project-filter" method="get">
+      <label>Search projects<input type="search" name="q" value="{{ request.GET.q }}"></label>
+      <label>Technology<input name="technology" value="{{ request.GET.technology }}"></label>
+      <label>Category<select name="category"><option value="">All categories</option>{% for cat in categories %}<option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></label>
+      <label>Live sites<select name="hosted"><option value="">All projects</option><option value="1" {% if request.GET.hosted == "1" %}selected{% endif %}>With a live site</option></select></label>
       <button class="btn btn-lab" type="submit"><i class="bi bi-funnel"></i> Filter</button>
     </form>
     <div class="row g-4">{% for item in items %}<div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="project" item=item %}</div>{% empty %}<div class="col"><div class="empty-state">No projects found.</div></div>{% endfor %}</div>

@@ -1,25 +1,17 @@
-from itertools import chain
 import logging
-import json
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.contenttypes.models import ContentType
 from django.core.paginator import Paginator
 from django.core.mail import EmailMessage
 from django.core.mail import get_connection
 from django.db.models import Count, Q
-from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.dateparse import parse_date
-from django.views.decorators.http import require_POST
 
-from .ai import build_site_context, contact_assistance, content_context_for_model, extract_blog_fields, internet_research_context, run_ai
-from .forms import BlogCommentForm, CertificateVerificationForm, ContactForm, NewsletterSubscriptionForm
+from .forms import CertificateVerificationForm, ContactForm
 from .models import (
-    AIInteraction,
     BlogPost,
     CareerTrack,
     Category,
@@ -29,12 +21,9 @@ from .models import (
     DeploymentEntry,
     ExternalProfile,
     GalleryImage,
-    NewsletterSubscription,
-    PageView,
     Profile,
     Project,
     PythonPost,
-    Reaction,
     Resume,
     Skill,
     Tag,
@@ -70,22 +59,6 @@ def page_context(title, subtitle, queryset=None, categories=None):
     }
 
 
-def get_client_ip(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.META.get("REMOTE_ADDR")
-
-
-def get_reaction_summary(obj):
-    content_type = ContentType.objects.get_for_model(obj)
-    counts = Reaction.objects.filter(content_type=content_type, object_id=obj.pk).values("reaction_type").annotate(total=Count("id"))
-    summary = {choice: 0 for choice, _label in Reaction.ReactionType.choices}
-    for row in counts:
-        summary[row["reaction_type"]] = row["total"]
-    return summary
-
-
 def build_search_result(item, result_type, title, snippet, url, date):
     return {
         "item": item,
@@ -97,63 +70,15 @@ def build_search_result(item, result_type, title, snippet, url, date):
     }
 
 
-def simple_pdf_response(filename, title, lines):
-    def pdf_escape(value):
-        return str(value).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
-
-    content_lines = [title, ""] + [line for line in lines if line is not None]
-    text_ops = ["BT", "/F1 12 Tf", "72 760 Td", "18 TL"]
-    for line in content_lines[:36]:
-        text_ops.append(f"({pdf_escape(line)[:95]}) Tj")
-        text_ops.append("T*")
-    text_ops.append("ET")
-    stream = "\n".join(text_ops).encode("latin-1", "replace")
-    objects = [
-        b"<< /Type /Catalog /Pages 2 0 R >>",
-        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-        b"<< /Length " + str(len(stream)).encode() + b" >>\nstream\n" + stream + b"\nendstream",
-    ]
-    pdf = bytearray(b"%PDF-1.4\n")
-    offsets = [0]
-    for index, obj in enumerate(objects, start=1):
-        offsets.append(len(pdf))
-        pdf.extend(f"{index} 0 obj\n".encode())
-        pdf.extend(obj)
-        pdf.extend(b"\nendobj\n")
-    xref = len(pdf)
-    pdf.extend(f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode())
-    for offset in offsets[1:]:
-        pdf.extend(f"{offset:010d} 00000 n \n".encode())
-    pdf.extend(f"trailer << /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode())
-    response = HttpResponse(bytes(pdf), content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
-
-
 def home(request):
-    stats = {
-        "projects": Project.objects.count(),
-        "blogs": BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).count(),
-        "findings": CyberFinding.objects.filter(is_public=True).count(),
-        "certificates": Certificate.objects.count(),
-        "skills": Skill.objects.count(),
-        "videos": Video.objects.count(),
-    }
     return render(
         request,
         "home.html",
         {
-            "profile": Profile.objects.order_by("-updated_at").first(),
-            "featured_projects": Project.objects.filter(featured=True)[:3],
-            "latest_blogs": BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED)[:3],
+            "featured_projects": Project.objects.published().select_related("category")[:3],
+            "latest_blogs": BlogPost.objects.published()[:3],
             "latest_findings": CyberFinding.objects.filter(is_public=True)[:3],
-            "featured_videos": Video.objects.filter(featured=True)[:3],
-            "featured_certificates": Certificate.objects.filter(featured=True)[:4],
-            "skills_preview": Skill.objects.select_related("category")[:10],
-            "stats": stats,
-            "newsletter_form": NewsletterSubscriptionForm(),
+            "featured_certificates": Certificate.objects.filter(is_public=True, featured=True)[:4],
         },
     )
 
@@ -179,7 +104,7 @@ def career_tracks(request):
         "career_tracks.html",
         page_context(
             "Career Tracks",
-            "Cybersecurity, Python, cloud, AI, research, and software engineering paths.",
+            "Cybersecurity, Python, cloud computing, and software engineering.",
             paginate(request, qs),
             Category.objects.filter(category_type=Category.CategoryType.CAREER),
         ),
@@ -193,15 +118,17 @@ def career_track_detail(request, slug):
         "career_track_detail.html",
         {
             "track": track,
-            "related_projects": track.projects.all()[:6],
-            "related_blogs": BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED, full_content__icontains=track.title)[:4],
-            "related_certificates": track.certificates.all()[:6],
+            "related_projects": track.projects.published()[:6],
+            "related_blogs": BlogPost.objects.published().filter(full_content__icontains=track.title)[:4],
+            "related_certificates": track.certificates.filter(is_public=True)[:6],
         },
     )
 
 
 def projects(request):
-    qs = filter_by_category(request, Project.objects.select_related("category", "career_track"))
+    qs = filter_by_category(request, Project.objects.published().select_related("category", "career_track"))
+    if request.GET.get("hosted") == "1":
+        qs = qs.exclude(live_demo_link="")
     q = request.GET.get("q")
     tech = request.GET.get("technology")
     if q:
@@ -216,29 +143,8 @@ def projects(request):
 
 
 def project_detail(request, slug):
-    project = get_object_or_404(Project.objects.select_related("category", "career_track"), slug=slug)
-    related_blogs = BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).filter(Q(full_content__icontains=project.title) | Q(short_excerpt__icontains=project.title))[:4]
-    return render(request, "project_detail.html", {"project": project, "related_blogs": related_blogs, "reaction_summary": get_reaction_summary(project)})
-
-
-def project_report(request, slug):
-    project = get_object_or_404(Project.objects.select_related("category", "career_track"), slug=slug)
-    lines = [
-        f"Status: {project.status}",
-        f"Category: {project.category.name if project.category else 'Not set'}",
-        f"Career Track: {project.career_track.title if project.career_track else 'Not linked'}",
-        f"Technologies: {project.technologies_used or 'Not set'}",
-        "",
-        "Short Description:",
-        project.short_description,
-        "",
-        "Problem Solved:",
-        project.problem_solved or "Not provided.",
-        "",
-        "Key Features:",
-        project.key_features or "Not provided.",
-    ]
-    return simple_pdf_response(f"{project.slug}-report.pdf", f"TIPKODES TECH LAB Project Report: {project.title}", lines)
+    project = get_object_or_404(Project.objects.published().select_related("category", "career_track").prefetch_related("images"), slug=slug)
+    return render(request, "project_detail.html", {"project": project})
 
 
 def findings(request):
@@ -263,7 +169,7 @@ def finding_detail(request, slug):
 
 
 def python_career(request):
-    qs = PythonPost.objects.all()
+    qs = PythonPost.objects.filter(is_public=True)
     q = request.GET.get("q")
     area = request.GET.get("area")
     difficulty = request.GET.get("difficulty")
@@ -277,15 +183,15 @@ def python_career(request):
 
 
 def cloud_computing(request):
-    qs = filter_by_category(request, CloudPost.objects.select_related("category"))
+    qs = filter_by_category(request, CloudPost.objects.filter(is_public=True).select_related("category"))
     q = request.GET.get("q")
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(tools_used__icontains=q) | Q(steps_notes__icontains=q))
-    return render(request, "cloud_computing.html", {"items": paginate(request, qs), "categories": Category.objects.filter(category_type=Category.CategoryType.CLOUD), "featured_items": CloudPost.objects.filter(featured=True)[:3]})
+    return render(request, "cloud_computing.html", {"items": paginate(request, qs), "categories": Category.objects.filter(category_type=Category.CategoryType.CLOUD), "featured_items": CloudPost.objects.filter(is_public=True, featured=True)[:3]})
 
 
 def blog(request):
-    qs = BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).select_related("category").prefetch_related("tags")
+    qs = BlogPost.objects.published().select_related("category").prefetch_related("tags")
     qs = filter_by_category(request, qs)
     q = request.GET.get("q")
     tag = request.GET.get("tag")
@@ -293,29 +199,20 @@ def blog(request):
         qs = qs.filter(Q(title__icontains=q) | Q(short_excerpt__icontains=q) | Q(full_content__icontains=q))
     if tag:
         qs = qs.filter(tags__slug=tag)
-    featured_posts = BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED, featured=True).select_related("category").prefetch_related("tags")[:3]
     return render(
         request,
         "blog.html",
         {
             "items": paginate(request, qs.distinct()),
-            "categories": Category.objects.filter(category_type=Category.CategoryType.BLOG),
-            "tags": Tag.objects.filter(blogpost__status=BlogPost.Status.PUBLISHED).distinct().order_by("name")[:24],
-            "featured_posts": featured_posts,
+            "categories": Category.objects.filter(pk__in=BlogPost.objects.published().values("category_id")),
+            "tags": Tag.objects.filter(blogpost__in=BlogPost.objects.published()).distinct().order_by("name")[:24],
         },
     )
 
 
 def blog_detail(request, slug):
-    post = get_object_or_404(BlogPost.objects.prefetch_related("tags"), slug=slug, status=BlogPost.Status.PUBLISHED)
-    comment_form = BlogCommentForm(request.POST or None)
-    if request.method == "POST" and comment_form.is_valid():
-        comment = comment_form.save(commit=False)
-        comment.post = post
-        comment.save()
-        messages.success(request, "Your comment was submitted and is waiting for approval.")
-        return redirect(post.get_absolute_url())
-    related = BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).exclude(pk=post.pk)
+    post = get_object_or_404(BlogPost.objects.published().prefetch_related("tags"), slug=slug)
+    related = BlogPost.objects.published().exclude(pk=post.pk)
     if post.category_id:
         related = related.filter(Q(category=post.category) | Q(tags__in=post.tags.all()))
     else:
@@ -327,10 +224,6 @@ def blog_detail(request, slug):
         {
             "post": post,
             "related_posts": related,
-            "author_profile": Profile.objects.order_by("-updated_at").first(),
-            "comment_form": comment_form,
-            "comments": post.comments.filter(is_approved=True),
-            "reaction_summary": get_reaction_summary(post),
         },
     )
 
@@ -344,7 +237,7 @@ def gallery(request):
 
 
 def videos(request):
-    qs = filter_by_category(request, Video.objects.select_related("category"))
+    qs = filter_by_category(request, Video.objects.filter(is_public=True).select_related("category"))
     q = request.GET.get("q")
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
@@ -352,7 +245,7 @@ def videos(request):
 
 
 def video_detail(request, slug):
-    video = get_object_or_404(Video, slug=slug)
+    video = get_object_or_404(Video, slug=slug, is_public=True)
     origin = request.build_absolute_uri("/")[:-1]
     return render(
         request,
@@ -361,13 +254,12 @@ def video_detail(request, slug):
             "video": video,
             "video_embed_url": youtube_embed_url_with_origin(video.youtube_embed_url, origin),
             "video_watch_url": youtube_watch_url(video.youtube_embed_url),
-            "reaction_summary": get_reaction_summary(video),
         },
     )
 
 
 def certificates(request):
-    qs = filter_by_category(request, Certificate.objects.select_related("category", "related_career_track"))
+    qs = filter_by_category(request, Certificate.objects.filter(is_public=True).select_related("category", "related_career_track"))
     q = request.GET.get("q")
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(issuing_organization__icontains=q) | Q(description__icontains=q))
@@ -381,13 +273,13 @@ def verify_certificate(request):
     if form.is_valid():
         searched = True
         credential_id = form.cleaned_data["credential_id"].strip()
-        certificate = Certificate.objects.filter(credential_id__iexact=credential_id).first()
+        certificate = Certificate.objects.filter(is_public=True, credential_id__iexact=credential_id).first()
     return render(request, "certificate_verify.html", {"form": form, "certificate": certificate, "searched": searched})
 
 
 def skills(request):
     category = request.GET.get("category")
-    qs = Skill.objects.select_related("category").prefetch_related("related_projects")
+    qs = Skill.objects.select_related("category")
     if category:
         qs = qs.filter(category__slug=category)
     grouped = qs.values("category__name").annotate(total=Count("id")).order_by("category__name")
@@ -420,18 +312,9 @@ def contact(request):
                     connection=connection,
                 )
                 email.send(fail_silently=False)
-                messages.success(request, "Your message was sent successfully. I will get back to you soon.")
-            except BaseException:
+            except Exception:
                 logger.exception("Contact email delivery failed for message %s", contact_message.pk)
-                messages.warning(
-                    request,
-                    "Your message was saved, but the email could not be sent. Please check the email settings.",
-                )
-        else:
-            messages.warning(
-                request,
-                "Your message was saved, but email sending is not configured yet.",
-            )
+        messages.success(request, "Your message was received.")
         return redirect("contact")
     return render(request, "contact.html", {"form": form, "profile": Profile.objects.order_by("-updated_at").first()})
 
@@ -460,165 +343,15 @@ def deployment(request):
     architecture = entries.filter(section=DeploymentEntry.Section.ARCHITECTURE)
     checklist = entries.filter(section=DeploymentEntry.Section.CHECKLIST)
     targets = entries.filter(section=DeploymentEntry.Section.TARGET)
-    fallback_architecture = [
-        {"title": "Backend", "description": "Django with SQLite development and PostgreSQL-ready DATABASE_URL.", "icon": ""},
-        {"title": "Frontend", "description": "Bootstrap 5, custom CSS, JavaScript animations, responsive templates.", "icon": ""},
-        {"title": "Content", "description": "Django Admin manages projects, findings, blogs, gallery, videos, certificates, skills, comments, testimonials, and timeline.", "icon": ""},
-        {"title": "Security", "description": "CSRF protection, upload validators, environment secrets, secure-cookie production switches, and custom errors.", "icon": ""},
-        {"title": "Media", "description": "Local media first with Cloudinary-ready environment variables.", "icon": ""},
-        {"title": "Deployment", "description": "Whitenoise static files, Gunicorn, PostgreSQL driver, HTTPS/HSTS environment controls.", "icon": ""},
-    ]
     return render(
         request,
         "deployment.html",
         {
-            "architecture_entries": architecture or fallback_architecture,
+            "architecture_entries": architecture,
             "checklist_entries": checklist,
             "target_entries": targets,
         },
     )
-
-
-def subscribe_newsletter(request):
-    if request.method != "POST":
-        return HttpResponseBadRequest("Newsletter subscription requires POST.")
-    form = NewsletterSubscriptionForm(request.POST)
-    if form.is_valid():
-        subscription, created = NewsletterSubscription.objects.update_or_create(
-            email=form.cleaned_data["email"],
-            defaults={
-                "name": form.cleaned_data.get("name", ""),
-                "is_active": True,
-                "source": request.POST.get("source", "website")[:120],
-            },
-        )
-        if created:
-            messages.success(request, "You are subscribed to TIPKODES TECH LAB updates.")
-        else:
-            messages.info(request, "Your newsletter subscription is active.")
-    else:
-        messages.error(request, "Please enter a valid email address.")
-    return redirect(request.POST.get("next") or reverse("home"))
-
-
-def react_to_content(request):
-    if request.method != "POST":
-        return HttpResponseBadRequest("Reactions require POST.")
-
-    model_map = {
-        "project": Project,
-        "blog": BlogPost,
-        "video": Video,
-        "certificate": Certificate,
-    }
-    model_name = request.POST.get("model")
-    reaction_type = request.POST.get("reaction_type")
-    object_id = request.POST.get("object_id")
-    model = model_map.get(model_name)
-    valid_reactions = {choice for choice, _label in Reaction.ReactionType.choices}
-
-    if not model or reaction_type not in valid_reactions or not object_id:
-        return HttpResponseBadRequest("Invalid reaction.")
-
-    obj = get_object_or_404(model, pk=object_id)
-    if not request.session.session_key:
-        request.session.create()
-    Reaction.objects.get_or_create(
-        content_type=ContentType.objects.get_for_model(obj),
-        object_id=obj.pk,
-        reaction_type=reaction_type,
-        session_key=request.session.session_key,
-        defaults={"ip_address": get_client_ip(request)},
-    )
-    if request.headers.get("x-requested-with") == "XMLHttpRequest":
-        return JsonResponse({"ok": True, "summary": get_reaction_summary(obj)})
-
-    messages.success(request, "Reaction saved.")
-    return redirect(request.POST.get("next") or getattr(obj, "get_absolute_url", lambda: reverse("home"))())
-
-
-@require_POST
-def ai_chat(request):
-    try:
-        data = json.loads(request.body.decode("utf-8") or "{}")
-    except json.JSONDecodeError:
-        data = request.POST
-    message = (data.get("message") or "").strip()
-    if not message:
-        return JsonResponse({"ok": False, "error": "Please enter a message."}, status=400)
-    if not request.session.session_key:
-        request.session.create()
-    context = build_site_context("", limit=24)
-    response = run_ai(message, context, AIInteraction.Channel.PUBLIC_CHAT, request.session.session_key)
-    return JsonResponse({"ok": response.success, "answer": response.text, "provider": response.provider})
-
-
-@require_POST
-def ai_smart_search(request):
-    query = (request.POST.get("q") or "").strip()
-    if not query:
-        return JsonResponse({"ok": False, "error": "Please enter a search question."}, status=400)
-    context = build_site_context(query, limit=24)
-    prompt = (
-        "Act as a smart search and recommendation agent. Recommend the most relevant site content, "
-        "grouped by type, with short reasons and suggested next clicks."
-    )
-    response = run_ai(f"{prompt}\n\nSearch question: {query}", context, AIInteraction.Channel.SMART_SEARCH, request.session.session_key or "")
-    return JsonResponse({"ok": response.success, "answer": response.text, "provider": response.provider})
-
-
-@staff_member_required
-def ai_admin_assistant(request):
-    result = ""
-    saved_blog = None
-    if request.method == "POST":
-        task = request.POST.get("task", "improve").strip()
-        model_name = request.POST.get("model_name", "").strip()
-        object_id = request.POST.get("object_id", "").strip()
-        notes = request.POST.get("notes", "").strip()
-        use_internet = request.POST.get("use_internet") == "on"
-        save_blog = request.POST.get("save_blog") == "on"
-        context = content_context_for_model(model_name, object_id) or build_site_context(notes, limit=12)
-        if use_internet or "blog" in task or "blog" in notes.lower():
-            context = f"{context}\n\n{internet_research_context(notes)}"
-        prompt = (
-            f"Admin content task: {task}. Help improve, draft, summarize, classify, or suggest SEO content. "
-            "If asked for a blog post, write a polished professional blog with a clear title, short excerpt, full blog draft, SEO title ideas, suggested tags, and source notes when internet research is available. "
-            f"Return practical copy the admin can use.\n\nExtra notes: {notes}"
-        )
-        result = run_ai(prompt, context, AIInteraction.Channel.ADMIN_ASSISTANT, request.session.session_key or "").text
-        if save_blog:
-            fields = extract_blog_fields(result)
-            category, _ = Category.objects.get_or_create(
-                name="AI Drafts",
-                category_type=Category.CategoryType.BLOG,
-                defaults={"description": "AI-assisted blog drafts awaiting review."},
-            )
-            saved_blog = BlogPost.objects.create(
-                title=fields["title"],
-                category=category,
-                short_excerpt=fields["short_excerpt"],
-                full_content=fields["full_content"],
-                ai_summary=fields["ai_summary"],
-                ai_key_takeaways=fields["ai_key_takeaways"],
-                seo_title=fields["seo_title"],
-                meta_description=fields["meta_description"],
-                status=BlogPost.Status.DRAFT,
-                author=getattr(request.user, "get_full_name", lambda: "")() or request.user.username or "TIPKODES",
-            )
-            for tag_name in fields["tags"]:
-                tag, _ = Tag.objects.get_or_create(name=tag_name)
-                saved_blog.tags.add(tag)
-            messages.success(request, f"Draft blog post saved: {saved_blog.title}")
-    return render(request, "admin/ai_assistant.html", {"result": result, "saved_blog": saved_blog})
-
-
-@staff_member_required
-@require_POST
-def ai_contact_assist(request, message_id):
-    message = get_object_or_404(ContactMessage, pk=message_id)
-    response = contact_assistance(message)
-    return JsonResponse({"ok": response.success, "answer": response.text, "provider": response.provider})
 
 
 def search_results(request):
@@ -632,12 +365,12 @@ def search_results(request):
         search_sets = [
             (
                 "project",
-                Project.objects.filter(Q(title__icontains=q) | Q(short_description__icontains=q) | Q(full_description__icontains=q)),
+                Project.objects.published().filter(Q(title__icontains=q) | Q(short_description__icontains=q) | Q(full_description__icontains=q)),
                 lambda item: build_search_result(item, "Project", item.title, item.short_description, item.get_absolute_url(), item.created_at.date()),
             ),
             (
                 "blog",
-                BlogPost.objects.filter(status=BlogPost.Status.PUBLISHED).filter(Q(title__icontains=q) | Q(short_excerpt__icontains=q) | Q(full_content__icontains=q)),
+                BlogPost.objects.published().filter(Q(title__icontains=q) | Q(short_excerpt__icontains=q) | Q(full_content__icontains=q)),
                 lambda item: build_search_result(item, "Blog", item.title, item.short_excerpt, item.get_absolute_url(), (item.published_date or item.created_at).date()),
             ),
             (
@@ -647,12 +380,12 @@ def search_results(request):
             ),
             (
                 "video",
-                Video.objects.filter(Q(title__icontains=q) | Q(description__icontains=q)),
+                Video.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q)),
                 lambda item: build_search_result(item, "Video", item.title, item.description, item.get_absolute_url(), item.created_at.date()),
             ),
             (
                 "certificate",
-                Certificate.objects.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(issuing_organization__icontains=q)),
+                Certificate.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(issuing_organization__icontains=q)),
                 lambda item: build_search_result(item, "Certificate", item.title, item.description or item.issuing_organization, reverse("certificates"), item.created_at.date()),
             ),
             (
@@ -672,12 +405,12 @@ def search_results(request):
             ),
             (
                 "python",
-                PythonPost.objects.filter(Q(title__icontains=q) | Q(description__icontains=q)),
+                PythonPost.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q)),
                 lambda item: build_search_result(item, "Python", item.title, item.description, reverse("python_career"), item.created_at.date()),
             ),
             (
                 "cloud",
-                CloudPost.objects.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(steps_notes__icontains=q)),
+                CloudPost.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(steps_notes__icontains=q)),
                 lambda item: build_search_result(item, "Cloud", item.title, item.description, reverse("cloud_computing"), item.created_at.date()),
             ),
         ]
@@ -692,10 +425,6 @@ def search_results(request):
                     continue
                 results.append(row)
         results.sort(key=lambda row: (row["title"].lower() if sort == "title" else row["date"]), reverse=(sort == "newest"))
-    analytics = {
-        "total_page_views": PageView.objects.count(),
-        "popular_paths": PageView.objects.values("path").annotate(total=Count("id")).order_by("-total")[:5],
-    }
     return render(
         request,
         "search_results.html",
@@ -706,7 +435,6 @@ def search_results(request):
             "date_from": request.GET.get("from", ""),
             "date_to": request.GET.get("to", ""),
             "items": paginate(request, results, 10),
-            "analytics": analytics,
         },
     )
 
