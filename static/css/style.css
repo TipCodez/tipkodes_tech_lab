@@ -297,6 +297,15 @@ h1, h2, h3 { letter-spacing: 0; }
 .page-hero h1, .detail-hero h1 { font-size: 3rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .page-hero p, .detail-hero p { color: var(--muted); max-width: 48rem; line-height: 1.8; }
 
+
+.detail-hero.home-intro { padding: 6rem 0 1.75rem; }
+.home-intro p { margin: 0.5rem 0 0; line-height: 1.5; overflow-wrap: anywhere; }
+.home-intro .hero-actions { margin-top: 1rem; }
+.home-projects { padding: 1.75rem 0 3rem; scroll-margin-top: 4.5rem; }
+.home-projects .section-heading { margin-bottom: 1rem; }
+.home-projects .section-heading h2 { font-size: 2rem; }
+.home-projects .lab-card h3 { overflow-wrap: anywhere; }
+
 .filter-bar {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr auto;

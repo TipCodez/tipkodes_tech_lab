@@ -111,17 +111,18 @@ def simple_pdf_response(filename, title, lines):
     return response
 
 def home(request):
+    public_projects = list(Project.objects.published().select_related("category"))
     return render(
         request,
         "home.html",
         {
-            "featured_projects": Project.objects.published().select_related("category")[:3],
+            "public_projects": public_projects,
             "latest_blogs": BlogPost.objects.published()[:3],
             "latest_findings": CyberFinding.objects.filter(is_public=True)[:3],
             "featured_certificates": Certificate.objects.filter(is_public=True, featured=True)[:4],
             "skills_preview": Skill.objects.all()[:12],
             "portfolio_counts": {
-                "Projects": Project.objects.published().count(),
+                "Projects": len(public_projects),
                 "Blog posts": BlogPost.objects.published().count(),
                 "Findings": CyberFinding.objects.filter(is_public=True).count(),
                 "Credentials": Certificate.objects.filter(is_public=True).count(),

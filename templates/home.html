@@ -1,19 +1,34 @@
 {% extends "base.html" %}
 {% block title %}{% if site_profile %}{{ site_profile.full_name }} | {% endif %}TIPKODES TECH LAB{% endblock %}
 {% block content %}
-<section class="detail-hero">
+<section class="detail-hero home-intro">
   <div class="container">
     <h1>{% if site_profile %}{{ site_profile.full_name }}{% else %}TIPKODES TECH LAB{% endif %}</h1>
     {% if site_profile.professional_title %}<p>{{ site_profile.professional_title }}</p>{% endif %}
-    {% if site_profile.short_bio %}<p class="hero-copy">{{ site_profile.short_bio }}</p>{% endif %}
+    {% if site_profile.short_bio %}<p class="hero-copy">{{ site_profile.short_bio|truncatewords:30 }}</p>{% endif %}
     <div class="hero-actions">
-      {% if featured_projects %}<a class="btn btn-lab" href="{% url 'projects' %}">View projects</a>{% endif %}
+      {% if public_projects %}<a class="btn btn-lab" href="#projects">View projects</a>{% endif %}
       {% if site_resume.cv_file %}<a class="btn btn-ghost" href="{{ site_resume.cv_file.url }}"><i class="bi bi-download" aria-hidden="true"></i> Download CV</a>
       {% elif site_resume %}<a class="btn btn-ghost" href="{% url 'resume' %}">View CV</a>{% endif %}
       <a class="btn btn-ghost" href="{% url 'contact' %}">Contact</a>
     </div>
   </div>
 </section>
+{% if public_projects %}
+<section id="projects" class="home-projects" aria-labelledby="home-projects-title">
+  <div class="container">
+    <div class="section-heading">
+      <h2 id="home-projects-title">Projects</h2>
+      <a href="{% url 'projects' %}">Browse and filter</a>
+    </div>
+    <div class="row g-4">
+      {% for item in public_projects %}
+        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="project" item=item %}</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 <section class="section-pad alt-section">
   <div class="container">
     <div class="stats-grid">
@@ -22,18 +37,6 @@
   </div>
 </section>
 
-{% if featured_projects %}
-<section class="section-pad">
-  <div class="container">
-    <div class="section-heading"><h2>Selected Projects</h2><a href="{% url 'projects' %}">All projects</a></div>
-    <div class="row g-4">
-      {% for item in featured_projects %}
-        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="project" item=item %}</div>
-      {% endfor %}
-    </div>
-  </div>
-</section>
-{% endif %}
 {% if latest_blogs or latest_findings %}
 <section class="section-pad alt-section">
   <div class="container">

@@ -23,6 +23,24 @@ class RestoredFeatureTests(TestCase):
         self.client.get(reverse("admin:login"))
         self.assertEqual(PageView.objects.count(), 1)
 
+    def test_home_lists_all_published_projects_with_featured_first(self):
+        self.project.featured = True
+        self.project.save(update_fields=["featured"])
+        live_url = "https://demo.example.org"
+        projects = [
+            Project.objects.create(title=f"Hosted project {index}", short_description="Published summary", is_public=True, live_demo_link=live_url)
+            for index in range(4)
+        ]
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, 'href="#projects"')
+        self.assertNotContains(response, self.draft.get_absolute_url())
+        for project in [self.project, *projects]:
+            self.assertContains(response, project.get_absolute_url())
+        self.assertContains(response, live_url)
+        content = response.content.decode()
+        self.assertLess(content.index(self.project.title), content.index(projects[0].title))
+        self.assertLess(content.index('id="projects"'), content.index('class="stats-grid"'))
+
     def test_project_report_only_for_published_projects(self):
         response = self.client.get(reverse("project_report", args=[self.project.slug]))
         self.assertEqual(response.headers["Content-Type"], "application/pdf")

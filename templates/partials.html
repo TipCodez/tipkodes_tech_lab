@@ -2,7 +2,7 @@
 {% comment %}Shared include fragments selected by card_type and object context.{% endcomment %}
 {% if card_type == "project" %}
 <article class="lab-card h-100 reveal">
-  {% if item.main_image %}<div class="media-frame"><img src="{{ item.main_image.url }}" alt="{{ item.title }}"></div>{% endif %}
+  {% if item.main_image %}<div class="media-frame"><img src="{{ item.main_image.url }}" alt="{{ item.title }}" loading="lazy"></div>{% endif %}
   <div class="card-body">
     <div class="meta-row"><span>{{ item.category.name|default:"Project" }}</span><span class="status-badge">{{ item.status }}</span></div>
     <h3>{{ item.title }}</h3>
