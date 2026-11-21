@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Count
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
@@ -634,6 +635,15 @@ class Reaction(TimeStampedModel):
     reaction_type = models.CharField(max_length=20, choices=ReactionType.choices)
     session_key = models.CharField(max_length=80)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    @classmethod
+    def summary_for(cls, obj):
+        content_type = ContentType.objects.get_for_model(obj)
+        counts = cls.objects.filter(content_type=content_type, object_id=obj.pk).values("reaction_type").annotate(total=Count("id"))
+        summary = {choice: 0 for choice, _label in cls.ReactionType.choices}
+        for row in counts:
+            summary[row["reaction_type"]] = row["total"]
+        return summary
 
     class Meta:
         unique_together = ("content_type", "object_id", "reaction_type", "session_key")

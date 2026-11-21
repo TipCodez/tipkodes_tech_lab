@@ -5,9 +5,14 @@ from django import template
 from django.utils.html import conditional_escape, escape, linebreaks
 from django.utils.safestring import mark_safe
 
-
+from core.models import Reaction
 
 register = template.Library()
+
+
+@register.simple_tag
+def reaction_summary_for(item):
+    return Reaction.summary_for(item)
 
 
 @register.filter

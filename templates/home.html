@@ -14,6 +14,14 @@
     </div>
   </div>
 </section>
+<section class="section-pad alt-section">
+  <div class="container">
+    <div class="stats-grid">
+      {% for label, count in portfolio_counts.items %}<div><strong>{{ count }}</strong><span>{{ label }}</span></div>{% endfor %}
+    </div>
+  </div>
+</section>
+
 {% if featured_projects %}
 <section class="section-pad">
   <div class="container">
@@ -51,6 +59,18 @@
   <div class="container">
     <div class="section-heading"><h2>Credentials</h2><a href="{% url 'certificates' %}">All certificates</a></div>
     <div class="row g-4">{% for item in featured_certificates %}<div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="certificate" item=item %}</div>{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+{% if skills_preview %}
+<section class="section-pad alt-section">
+  <div class="container">
+    <div class="section-heading"><h2>Skills</h2><a href="{% url 'skills' %}">All skills</a></div>
+    <div class="skill-cloud">
+      {% for skill in skills_preview %}
+        <span>{% if skill.icon %}<i class="{{ skill.icon }}" aria-hidden="true"></i>{% endif %}{{ skill.name }} <small>{{ skill.skill_level }}</small></span>
+      {% endfor %}
+    </div>
   </div>
 </section>
 {% endif %}

@@ -28,6 +28,24 @@
           {% if site_resume %}<li class="nav-item"><a class="nav-link" href="{% url 'resume' %}">CV</a></li>{% endif %}
           {% if portfolio_has_blogs %}<li class="nav-item"><a class="nav-link" href="{% url 'blog' %}">Writing</a></li>{% endif %}
           {% if portfolio_has_certificates %}<li class="nav-item"><a class="nav-link" href="{% url 'certificates' %}">Credentials</a></li>{% endif %}
+          <li class="nav-item dropdown">
+            <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Lab</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{% url 'career_tracks' %}">Career Tracks</a></li>
+              <li><a class="dropdown-item" href="{% url 'findings' %}">Findings</a></li>
+              <li><a class="dropdown-item" href="{% url 'python_career' %}">Python</a></li>
+              <li><a class="dropdown-item" href="{% url 'cloud_computing' %}">Cloud Computing</a></li>
+              <li><a class="dropdown-item" href="{% url 'gallery' %}">Gallery</a></li>
+              <li><a class="dropdown-item" href="{% url 'videos' %}">Videos</a></li>
+              <li><a class="dropdown-item" href="{% url 'certificates' %}">Certificates</a></li>
+              <li><a class="dropdown-item" href="{% url 'verify_certificate' %}">Verify Certificate</a></li>
+              <li><a class="dropdown-item" href="{% url 'skills' %}">Skills</a></li>
+              <li><a class="dropdown-item" href="{% url 'timeline' %}">Timeline</a></li>
+              <li><a class="dropdown-item" href="{% url 'testimonials' %}">Testimonials</a></li>
+              <li><a class="dropdown-item" href="{% url 'integrations' %}">Integrations</a></li>
+              <li><a class="dropdown-item" href="{% url 'deployment' %}">Deployment</a></li>
+            </ul>
+          </li>
           <li class="nav-item ms-lg-2">
             <button class="theme-toggle" type="button" id="themeToggle" aria-label="Toggle dark and light theme">
               <i class="bi bi-sun"></i>
@@ -84,6 +102,8 @@
             <input type="search" name="q" id="footer-search">
             <button type="submit" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
           </form>
+          <h2 class="h5 mt-4">Newsletter</h2>
+          {% include "newsletter_form.html" with source="footer" %}
         </div>
       </div>
     </div>

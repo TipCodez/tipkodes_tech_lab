@@ -9,6 +9,7 @@ urlpatterns = [
     path("career-tracks/<slug:slug>/", views.career_track_detail, name="career_track_detail"),
     path("projects/", views.projects, name="projects"),
     path("projects/<slug:slug>/", views.project_detail, name="project_detail"),
+    path("projects/<slug:slug>/report/", views.project_report, name="project_report"),
     path("findings/", views.findings, name="findings"),
     path("findings/<slug:slug>/", views.finding_detail, name="finding_detail"),
     path("python-career/", views.python_career, name="python_career"),
@@ -27,5 +28,7 @@ urlpatterns = [
     path("integrations/", views.integrations, name="integrations"),
     path("deployment/", views.deployment, name="deployment"),
     path("contact/", views.contact, name="contact"),
+    path("newsletter/subscribe/", views.subscribe_newsletter, name="subscribe_newsletter"),
+    path("react/", views.react_to_content, name="react_to_content"),
     path("search/", views.search_results, name="search_results"),
 ]

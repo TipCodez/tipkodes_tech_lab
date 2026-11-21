@@ -34,7 +34,34 @@
 
     <article class="article-body">{{ post.full_content|render_blog_content }}</article>
 
+    {% include "reaction_panel.html" with reaction_model="blog" reaction_object=post reaction_summary=reaction_summary %}
 
+    <div class="share-row blog-share">
+      <span>Share</span>
+      <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ request.build_absolute_uri|urlencode:"" }}" target="_blank" rel="noopener"><i class="bi bi-linkedin"></i> LinkedIn</a>
+      <a href="https://twitter.com/intent/tweet?url={{ request.build_absolute_uri|urlencode:"" }}&text={{ post.title|urlencode }}" target="_blank" rel="noopener"><i class="bi bi-twitter-x"></i> X</a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u={{ request.build_absolute_uri|urlencode:"" }}" target="_blank" rel="noopener"><i class="bi bi-facebook"></i> Facebook</a>
+      <a href="https://api.whatsapp.com/send?text={{ post.title|urlencode }}%20{{ request.build_absolute_uri|urlencode:"" }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+    </div>
+
+    {% if site_profile and site_profile.full_name == post.author %}
+      <aside class="author-box glass-card">
+        <div class="author-avatar">
+          {% if site_profile.profile_photo %}<img src="{{ site_profile.profile_photo.url }}" alt="{{ site_profile.full_name }}">{% endif %}
+        </div>
+        <div>
+          <p class="eyebrow">Author</p>
+          <h2>{{ site_profile.full_name }}</h2>
+          {% if site_profile.professional_title %}<p>{{ site_profile.professional_title }}</p>{% endif %}
+          {% if site_profile.short_bio %}<p>{{ site_profile.short_bio }}</p>{% endif %}
+          <div class="socials">
+            {% if site_profile.github %}<a href="{{ site_profile.github }}" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>{% endif %}
+            {% if site_profile.linkedin %}<a href="{{ site_profile.linkedin }}" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>{% endif %}
+            {% if site_profile.twitter %}<a href="{{ site_profile.twitter }}" target="_blank" rel="noopener" aria-label="X"><i class="bi bi-twitter-x"></i></a>{% endif %}
+          </div>
+        </div>
+      </aside>
+    {% endif %}
   </div>
 </section>
 
@@ -56,4 +83,32 @@
 </section>
 {% endif %}
 
+<section class="section-pad alt-section">
+  <div class="container narrow">
+    <div class="section-heading compact">
+      <div>
+        <p class="eyebrow">Discussion</p>
+        <h2>Comments</h2>
+      </div>
+    </div>
+    <div class="comment-list">
+      {% for comment in comments %}
+        <article class="comment-card">
+          <div class="meta-row wide"><strong>{{ comment.name }}</strong><span>{{ comment.created_at|date:"M d, Y" }}</span></div>
+          <p>{{ comment.comment|linebreaksbr }}</p>
+        </article>
+      {% endfor %}
+    </div>
+    <form class="contact-form glass-card comment-form" method="post">
+      {% csrf_token %}
+      <h3>Leave a Comment</h3>
+      <p>Comments are reviewed before they appear publicly.</p>
+      {% for field in comment_form %}
+        <label>{{ field.label }}{{ field }}</label>
+        {% if field.errors %}<div class="form-error">{{ field.errors|join:", " }}</div>{% endif %}
+      {% endfor %}
+      <button class="btn btn-lab" type="submit"><i class="bi bi-chat-dots"></i> Submit Comment</button>
+    </form>
+  </div>
+</section>
 {% endblock %}

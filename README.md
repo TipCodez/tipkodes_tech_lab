@@ -7,6 +7,9 @@ TIPKODES TECH LAB is a Django and Bootstrap portfolio for projects, technical wr
 - Project portfolio with screenshots, repository links, and live sites
 - Writing, research findings, certificates, and downloadable CV and project documents
 - Search across published work and a contact form that saves messages
+- Lab navigation for career tracks, findings, Python, cloud computing, media, skills, and supporting pages
+- Moderated blog comments, reactions, newsletter signups, and downloadable project reports
+- Admin dashboard with subscriber, comment, and page-view counts
 - Django Admin for editing content and controlling what is published
 
 ## Tech Stack

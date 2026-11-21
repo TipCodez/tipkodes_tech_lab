@@ -1,8 +1,96 @@
 {% extends "admin/base_site.html" %}
+{% load admin_extras %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  :root {
+    --ttl-bg: #050816;
+    --ttl-panel: #101827;
+    --ttl-line: rgba(255,255,255,.12);
+    --ttl-cyan: #00d4ff;
+    --ttl-green: #00ff88;
+    --ttl-muted: #a0aec0;
+  }
+  #content h1 { font-weight: 800; }
+  .ttl-dashboard {
+    margin: 0 0 24px;
+    padding: 24px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #071024, #101827);
+    color: #fff;
+    border: 1px solid var(--ttl-line);
+  }
+  .ttl-dashboard h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 900;
+  }
+  .ttl-dashboard p { margin: 8px 0 0; color: var(--ttl-muted); }
+  .ttl-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+  }
+  .ttl-stat {
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--ttl-line);
+    background: rgba(255,255,255,.06);
+  }
+  .ttl-stat strong { display: block; color: var(--ttl-cyan); font-size: 28px; line-height: 1; }
+  .ttl-stat span { display: block; margin-top: 8px; color: var(--ttl-muted); font-weight: 700; }
+  .ttl-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .ttl-action-row a {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--ttl-cyan), var(--ttl-green));
+    color: #03111f !important;
+    font-weight: 800;
+    text-decoration: none;
+  }
+  @media (max-width: 1000px) {
+    .ttl-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .ttl-stat-grid { grid-template-columns: 1fr; }
+  }
+</style>
+{% endblock %}
 
 {% block content %}
+{% if request.user.is_superuser %}
+{% dashboard_stats as stats %}
+<section class="ttl-dashboard">
+  <h2>TIPKODES TECH LAB Dashboard</h2>
+  <div class="ttl-stat-grid">
+    <div class="ttl-stat"><strong>{{ stats.projects }}</strong><span>Total Projects</span></div>
+    <div class="ttl-stat"><strong>{{ stats.published_blogs }}/{{ stats.blogs }}</strong><span>Published Blog Posts</span></div>
+    <div class="ttl-stat"><strong>{{ stats.findings }}</strong><span>Cyber Findings</span></div>
+    <div class="ttl-stat"><strong>{{ stats.unread_messages }}</strong><span>Unread Messages</span></div>
+    <div class="ttl-stat"><strong>{{ stats.pending_comments }}</strong><span>Pending Comments</span></div>
+    <div class="ttl-stat"><strong>{{ stats.subscribers }}</strong><span>Subscribers</span></div>
+    <div class="ttl-stat"><strong>{{ stats.page_views }}</strong><span>Page Views</span></div>
+    <div class="ttl-stat"><strong>{{ stats.reactions }}</strong><span>Reactions</span></div>
+    <div class="ttl-stat"><strong>{{ stats.testimonials }}</strong><span>Testimonials</span></div>
+    <div class="ttl-stat"><strong>{{ stats.timeline_events }}</strong><span>Timeline Events</span></div>
+    <div class="ttl-stat"><strong>{{ stats.external_profiles }}</strong><span>Integrations</span></div>
+    <div class="ttl-stat"><strong>{{ stats.certificates }}</strong><span>Certificates</span></div>
+    <div class="ttl-stat"><strong>{{ stats.skills }}</strong><span>Skills</span></div>
+    <div class="ttl-stat"><strong>{{ stats.videos }}</strong><span>Videos</span></div>
+  </div>
+
+</section>
+{% endif %}
 <div id="content-main">
-  {% if perms.core.change_project or perms.core.add_project or perms.core.change_blogpost %}
+  {% if perms.core.change_project or perms.core.add_project or perms.core.change_blogpost or perms.core.change_blogcomment or perms.core.view_pageview or perms.core.view_newslettersubscription %}
   <div class="module">
     <h2>Portfolio</h2>
     <ul>
@@ -10,6 +98,9 @@
       <li><a href="{% url 'admin:core_project_changelist' %}?hosted=yes">Manage hosted projects</a></li>{% endif %}
       {% if perms.core.add_project %}<li><a href="{% url 'admin:core_project_add' %}">Add project</a></li>{% endif %}
       {% if perms.core.change_blogpost %}<li><a href="{% url 'admin:core_blogpost_changelist' %}">Manage writing</a></li>{% endif %}
+      {% if perms.core.change_blogcomment %}<li><a href="{% url 'admin:core_blogcomment_changelist' %}?is_approved__exact=0">Review comments</a></li>{% endif %}
+      {% if perms.core.view_pageview %}<li><a href="{% url 'admin:core_pageview_changelist' %}">View analytics</a></li>{% endif %}
+      {% if perms.core.view_newslettersubscription %}<li><a href="{% url 'admin:core_newslettersubscription_changelist' %}">Manage subscriptions</a></li>{% endif %}
     </ul>
   </div>
   {% endif %}

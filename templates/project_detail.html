@@ -9,14 +9,14 @@
     <h1>{{ project.title }}</h1>
     <p>{{ project.short_description }}</p>
     <span class="status-badge">{{ project.get_status_display }}</span>
-    {% if project.github_link or project.live_demo_link or project.pdf_documentation or project.video_demo_link %}
-      <div class="hero-actions mt-3">
+    <div class="hero-actions mt-3">
         {% if project.live_demo_link %}<a class="btn btn-lab" href="{{ project.live_demo_link }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Live site</a>{% endif %}
         {% if project.github_link %}<a class="btn btn-ghost" href="{{ project.github_link }}" target="_blank" rel="noopener">Source code</a>{% endif %}
         {% if project.pdf_documentation %}<a class="btn btn-ghost" href="{{ project.pdf_documentation.url }}">Project documentation</a>{% endif %}
         {% if project.video_demo_link %}<a class="btn btn-ghost" href="{{ project.video_demo_link }}" target="_blank" rel="noopener">Video demo</a>{% endif %}
-      </div>
-    {% endif %}
+        <a class="btn btn-ghost" href="{% url 'project_report' project.slug %}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Project report</a>
+    </div>
+    {% include "reaction_panel.html" with reaction_model="project" reaction_object=project reaction_summary=reaction_summary %}
   </div>
 </section>
 {% with images=project.images.all technologies=project.technologies_used|split_csv %}
@@ -59,4 +59,14 @@
 </section>
 {% endif %}
 {% endwith %}
+{% if related_blogs %}
+<section class="section-pad alt-section">
+  <div class="container">
+    <div class="section-heading compact"><h2>Related Writing</h2></div>
+    <div class="row g-4">
+      {% for item in related_blogs %}<div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

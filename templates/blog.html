@@ -22,11 +22,20 @@
       <button class="btn btn-lab" type="submit"><i class="bi bi-search"></i> Search</button>
     </form>
 
+    {% if featured_posts %}
+    <div class="section-heading compact"><h2>Featured Writing</h2></div>
+    <div class="row g-4 mb-4">
+      {% for item in featured_posts %}
+        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
     <div class="row g-4">
       {% for item in items %}
         <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>
       {% empty %}
-        <div class="col"><div class="empty-state">No published posts found.</div></div>
+        {% if not featured_posts %}<div class="col"><div class="empty-state">No published posts found.</div></div>{% endif %}
       {% endfor %}
     </div>
     {% include "pagination.html" %}

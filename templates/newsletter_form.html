@@ -1,0 +1,8 @@
+<form class="newsletter-form" action="{% url 'subscribe_newsletter' %}" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <input type="hidden" name="source" value="{{ source }}">
+  <label>Name <input type="text" name="name" maxlength="120" autocomplete="name"></label>
+  <label>Email <input type="email" name="email" autocomplete="email" required></label>
+  <button class="btn btn-lab" type="submit">Subscribe</button>
+</form>
