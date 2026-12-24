@@ -103,9 +103,9 @@ class ProjectAdmin(admin.ModelAdmin):
     search_fields = ("title", "short_description", "full_description", "technologies_used", "github_link", "live_demo_link")
     readonly_fields = ("slug",)
     fieldsets = (
-        (None, {"fields": ("title", "short_description", "github_link", "live_demo_link", "status", "is_public", "featured")}),
+        (None, {"fields": ("title", "short_description", "main_image", "github_link", "live_demo_link", "status", "is_public", "featured")}),
         ("Write-up and classification", {"classes": ("collapse",), "fields": ("full_description", "problem_solved", "key_features", "technologies_used", "category", "date_started", "date_completed", "slug")}),
-        ("Media and documentation", {"classes": ("collapse",), "fields": ("main_image", "video_demo_link", "pdf_documentation")}),
+        ("Media and documentation", {"classes": ("collapse",), "fields": ("video_demo_link", "pdf_documentation")}),
     )
 
 

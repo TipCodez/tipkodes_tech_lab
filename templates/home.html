@@ -24,11 +24,11 @@
       <h2 id="home-projects-title">Projects</h2>
       <a href="{% url 'projects' %}">All project details</a>
     </div>
-    <ul class="project-index">
+    <div class="research-article-grid project-preview-grid">
       {% for item in public_projects %}
-        <li><a href="{{ item.get_absolute_url }}">{{ item.title }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+        {% include "project_preview_card.html" with project=item eager=forloop.first only %}
       {% endfor %}
-    </ul>
+    </div>
   </div>
 </section>
 {% endif %}

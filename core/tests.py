@@ -1,16 +1,75 @@
 import re
 from datetime import date
+from io import BytesIO
+
+from PIL import Image
 
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.core.exceptions import ImproperlyConfigured
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase, override_settings
+
+from config.media import cloudinary_storage_options
 from django.urls import reverse
 
 from .models import (
     BlogComment, BlogPost, Category, Certificate, CloudPost, CyberFinding, ExternalProfile,
-    NewsletterSubscription, PageView, Profile, Project, PythonPost, Reaction, Skill, TimelineEvent,
+    NewsletterSubscription, PageView, Profile, Project, ProjectImage, PythonPost, Reaction, Skill, TimelineEvent,
 )
+
+
+class CloudinaryConfigurationTests(SimpleTestCase):
+    def test_full_url_takes_precedence_over_partial_settings(self):
+        options = cloudinary_storage_options({
+            "CLOUDINARY_URL": "cloudinary://example-key:example%21secret@portfolio-demo",
+            "CLOUDINARY_CLOUD_NAME": "incomplete",
+            "CLOUDINARY_API_KEY": "",
+        })
+        self.assertEqual(options, {
+            "CLOUD_NAME": "portfolio-demo", "API_KEY": "example-key", "API_SECRET": "example!secret",
+            "SECURE": True,
+        })
+
+    def test_separate_credentials_and_missing_configuration(self):
+        self.assertEqual(cloudinary_storage_options({"CLOUDINARY_CLOUD_NAME": "incomplete"}), {})
+        options = cloudinary_storage_options({
+            "CLOUDINARY_CLOUD_NAME": " portfolio-demo ",
+            "CLOUDINARY_API_KEY": "example-key",
+            "CLOUDINARY_API_SECRET": "example-secret",
+        })
+        self.assertEqual(options["CLOUD_NAME"], "portfolio-demo")
+        with self.assertRaises(ImproperlyConfigured):
+            cloudinary_storage_options({"CLOUDINARY_URL": "https://example.org"})
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class ProjectUploadTests(TestCase):
+    def test_admin_can_upload_cover_and_both_listings_render_it(self):
+        admin = get_user_model().objects.create_superuser("upload-admin", "uploads@example.org", "Safe-test-password-517")
+        self.client.force_login(admin)
+        project = Project.objects.create(title="Project with cover", short_description="Example", is_public=True)
+        image = BytesIO()
+        Image.new("RGB", (24, 24), "#176059").save(image, "PNG")
+        upload = SimpleUploadedFile("project-cover.png", image.getvalue(), content_type="image/png")
+        self.assertRedirects(self.client.post(reverse("admin:core_project_change", args=[project.pk]), {
+            "title": project.title,
+            "short_description": project.short_description,
+            "status": Project.Status.IN_PROGRESS,
+            "is_public": "on",
+            "main_image": upload,
+            "images-TOTAL_FORMS": "0",
+            "images-INITIAL_FORMS": "0",
+            "_save": "Save",
+        }), reverse("admin:core_project_changelist"))
+        project.refresh_from_db()
+        self.assertTrue(project.main_image.storage.exists(project.main_image.name))
+        self.assertContains(self.client.get(reverse("home")), project.main_image.url)
+        self.assertContains(self.client.get(reverse("projects")), project.main_image.url)
 
 
 class RestoredFeatureTests(TestCase):
@@ -34,7 +93,7 @@ class RestoredFeatureTests(TestCase):
         self.client.get(reverse("admin:login"))
         self.assertEqual(PageView.objects.count(), 1)
 
-    def test_home_lists_all_published_projects_with_featured_first(self):
+    def test_home_previews_published_projects_with_featured_first(self):
         self.project.featured = True
         self.project.save(update_fields=["featured"])
         live_url = "https://demo.example.org"
@@ -48,12 +107,39 @@ class RestoredFeatureTests(TestCase):
         for project in [self.project, *projects]:
             self.assertContains(response, project.get_absolute_url())
         self.assertNotContains(response, live_url)
-        self.assertNotContains(response, "Published summary")
+        self.assertContains(response, "Published summary")
         self.assertContains(self.client.get(projects[0].get_absolute_url()), live_url)
         content = response.content.decode()
         self.assertLess(content.index(self.project.title), content.index(projects[0].title))
         self.assertLess(content.index('id="projects"'), content.index('id="blog"'))
         self.assertLess(content.index('id="blog"'), content.index('class="stats-grid"'))
+
+    def test_home_previews_six_projects_and_keeps_the_full_listing(self):
+        projects = [
+            Project.objects.create(
+                title=f"Ranked project {index}", short_description="Portfolio sample", is_public=True, display_order=index
+            )
+            for index in range(1, 8)
+        ]
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, "project-preview-card", count=6)
+        self.assertContains(home, projects[0].get_absolute_url())
+        self.assertNotContains(home, projects[-1].get_absolute_url())
+        self.assertContains(self.client.get(reverse("projects")), projects[-1].get_absolute_url())
+
+    def test_project_thumbnails_use_cover_then_first_screenshot(self):
+        first = ProjectImage.objects.create(project=self.project, image="projects/screenshots/first.png")
+        second = ProjectImage.objects.create(project=self.project, image="projects/screenshots/second.png")
+        for name in ("home", "projects"):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, first.image.url)
+            self.assertNotContains(response, second.image.url)
+        self.project.main_image = "projects/cover.png"
+        self.project.save(update_fields=["main_image"])
+        for name in ("home", "projects"):
+            response = self.client.get(reverse(name))
+            self.assertContains(response, self.project.main_image.url)
+            self.assertNotContains(response, first.image.url)
 
     def test_blogs_and_research_projects_appear_in_their_own_sections(self):
         work = Project.objects.create(title="Research in progress", is_public=True, status=Project.Status.RESEARCH)
@@ -199,6 +285,17 @@ class AcademicProfileTests(TestCase):
         form = self.client.get(reverse("admin:core_profile_change", args=[profile.pk]))
         for field in ("research_experience", "research_interests", "research_statement"):
             self.assertContains(form, f'name="{field}"')
+        profile_change = reverse("admin:core_profile_change", args=[profile.pk])
+        self.assertRedirects(self.client.post(profile_change, {
+            "full_name": profile.full_name,
+            "research_experience": "New research appointment",
+            "research_interests": "Computer vision: Dataset evaluation",
+            "research_statement": "My next study looks at benchmark reliability.",
+            "_save": "Save",
+        }), reverse("admin:core_profile_changelist"))
+        about = self.client.get(reverse("about"))
+        for text in ("New research appointment", "Dataset evaluation", "My next study looks at benchmark reliability."):
+            self.assertContains(about, text)
         self.assertContains(response, profile.teaching_experience)
         self.assertContains(response, profile.volunteer_teaching)
         for label in ("Education", "Technology", "Career Goals", "Tools", "Mission", "Experience", "Research Experience", "Tutorials", "Volunteering"):

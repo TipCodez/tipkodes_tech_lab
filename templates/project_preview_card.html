@@ -1,0 +1,16 @@
+{% with cover=project.card_image %}
+<article class="research-card project-preview-card">
+  <a class="research-card-link" href="{{ project.get_absolute_url }}">
+    <span class="research-card-media" aria-hidden="true">
+      {% if cover %}<img src="{{ cover.url }}" alt="" loading="{% if eager %}eager{% else %}lazy{% endif %}" decoding="async">
+      {% else %}<i class="bi bi-code-square"></i>{% endif %}
+    </span>
+    <span class="research-card-body">
+      <span class="research-card-meta"><i class="bi bi-code-square" aria-hidden="true"></i> {{ project.category.name|default:"Project" }}<span>{{ project.get_status_display }}</span></span>
+      <strong>{{ project.title }}</strong>
+      <span class="research-card-excerpt">{{ project.short_description }}</span>
+    </span>
+    <i class="research-card-arrow bi bi-arrow-up-right" aria-hidden="true"></i>
+  </a>
+</article>
+{% endwith %}

@@ -3,6 +3,8 @@ from pathlib import Path
 
 import dj_database_url
 
+from .media import cloudinary_storage_options
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -10,13 +12,7 @@ SECRET_KEY = os.environ.get("SECRET_KEY", "django-insecure-change-me-for-product
 DEBUG = os.environ.get("DEBUG", "True").lower() in {"1", "true", "yes", "on"}
 USE_MANIFEST_STATIC = os.environ.get("USE_MANIFEST_STATIC", "False").lower() in {"1", "true", "yes", "on"}
 ENABLE_NGROK = os.environ.get("ENABLE_NGROK", "True").lower() in {"1", "true", "yes", "on"}
-CLOUDINARY_CLOUD_NAME = os.environ.get("CLOUDINARY_CLOUD_NAME", "")
-CLOUDINARY_API_KEY = os.environ.get("CLOUDINARY_API_KEY", "")
-CLOUDINARY_API_SECRET = os.environ.get("CLOUDINARY_API_SECRET", "")
-USE_CLOUDINARY = bool(
-    os.environ.get("CLOUDINARY_URL")
-    or (CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET)
-)
+CLOUDINARY_STORAGE = cloudinary_storage_options(os.environ)
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
@@ -35,7 +31,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "cloudinary_storage",
+    *(["cloudinary_storage"] if CLOUDINARY_STORAGE else []),
     "cloudinary",
     "core",
 ]
@@ -100,7 +96,7 @@ STORAGES = {
     "default": {
         "BACKEND": (
             "cloudinary_storage.storage.MediaCloudinaryStorage"
-            if USE_CLOUDINARY
+            if CLOUDINARY_STORAGE
             else "django.core.files.storage.FileSystemStorage"
         )
     },
@@ -113,11 +109,6 @@ STORAGES = {
     },
 }
 
-CLOUDINARY_STORAGE = {
-    "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
-    "API_KEY": CLOUDINARY_API_KEY,
-    "API_SECRET": CLOUDINARY_API_SECRET,
-}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

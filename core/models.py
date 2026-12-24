@@ -248,6 +248,12 @@ class ProjectQuerySet(models.QuerySet):
     def published(self):
         return self.filter(is_public=True)
 
+    def with_card_media(self):
+        first_screenshot = ProjectImage.objects.exclude(image="").only("project", "image").order_by("pk")[:1]
+        return self.select_related("category").prefetch_related(
+            models.Prefetch("images", queryset=first_screenshot, to_attr="card_screenshots")
+        )
+
 
 class Project(SluggedModel):
     objects = ProjectQuerySet.as_manager()
@@ -280,6 +286,11 @@ class Project(SluggedModel):
 
     class Meta:
         ordering = [models.F("display_order").asc(nulls_last=True), "-featured", "-created_at", "pk"]
+
+    @property
+    def card_image(self):
+        screenshots = getattr(self, "card_screenshots", ())
+        return self.main_image or (screenshots[0].image if screenshots else None)
 
     def get_absolute_url(self):
         return reverse("project_detail", kwargs={"slug": self.slug})

@@ -19,7 +19,7 @@ TIPKODES TECH LAB is a Django and Bootstrap portfolio for projects, technical wr
 - Database: SQLite for development, PostgreSQL-ready through `DATABASE_URL`
 - Admin: Django Admin
 - Static files: Whitenoise-ready
-- Media: Local Django media folder, Cloudinary-ready for future upgrade
+- Media: Cloudinary when configured, local media storage for development
 
 ## Project Structure
 
@@ -121,7 +121,11 @@ Render environment defaults from `render.yaml`:
 - `CSRF_TRUSTED_ORIGINS=https://*.onrender.com`
 - `DATABASE_URL` from the Render PostgreSQL database
 
-For media uploads on Render, local uploaded files are not durable across deploys. Use Cloudinary or another external media storage service before relying on production uploads.
+### Cloudinary Media
+
+In the Render service's **Environment** settings, set `CLOUDINARY_URL` to the connection URL from your Cloudinary console. Alternatively, set all three of `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. The URL takes precedence when both methods are present. Keep these values out of Git and redeploy after configuring them.
+
+Under **Admin → Manage projects**, open a project and upload a **Main image**. If it has no main image, the first project screenshot is used instead. The homepage shows up to six published projects in the saved Admin order; the full Projects page shows the rest. Files previously saved only to Render's local filesystem are not automatically transferred to Cloudinary. Re-upload the original files for any missing images.
 
 For manual free Web Service setup, copy the values from `render.env.example` into Render's Environment tab.
 
@@ -131,7 +135,7 @@ In Django Admin, select **Edit profile and logo**, then open your existing profi
 
 Use **Research** on the same profile to update the research experience, interests, and statement shown on About. Add one interest per line in the form `Topic: description`.
 
-The homepage lists published project titles first, then published blog posts. A published project with **Research Stage** status also appears under **Research Projects** on About.
+The homepage previews published projects first, followed by published blog posts. A published project with **Research Stage** status also appears under **Research Projects** on About.
 
 ## Admin Password Recovery
 

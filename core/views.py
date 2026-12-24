@@ -109,7 +109,8 @@ def simple_pdf_response(filename, title, lines):
     return response
 
 def home(request):
-    public_projects = list(Project.objects.published())
+    published_projects = Project.objects.published()
+    public_projects = list(published_projects.with_card_media()[:6])
     return render(
         request,
         "home.html",
@@ -120,7 +121,7 @@ def home(request):
             "featured_certificates": Certificate.objects.filter(is_public=True, featured=True)[:4],
             "skills_preview": Skill.objects.all()[:12],
             "portfolio_counts": {
-                "Projects": len(public_projects),
+                "Projects": published_projects.count(),
                 "Blog posts": BlogPost.objects.published().count(),
                 "Findings": CyberFinding.objects.filter(is_public=True).count(),
                 "Credentials": Certificate.objects.filter(is_public=True).count(),
@@ -144,7 +145,7 @@ def about(request):
 
 
 def projects(request):
-    qs = filter_by_category(request, Project.objects.published().select_related("category"))
+    qs = filter_by_category(request, Project.objects.published().with_card_media())
     if request.GET.get("hosted") == "1":
         qs = qs.exclude(live_demo_link="")
     q = request.GET.get("q")
