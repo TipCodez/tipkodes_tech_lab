@@ -1,0 +1,16 @@
+{% load core_extras %}
+{% article_image_url article as cover %}
+<article class="research-card">
+  <a class="research-card-link" href="{{ article.get_absolute_url }}">
+    <span class="research-card-media" aria-hidden="true">
+      {% if cover %}<img src="{{ cover }}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+      {% else %}<i class="bi bi-journal-text"></i>{% endif %}
+    </span>
+    <span class="research-card-body">
+      <span class="research-card-meta"><i class="bi bi-journal-text" aria-hidden="true"></i> {{ article.category.name|default:"Article" }}{% if article.published_date %}<time datetime="{{ article.published_date|date:'Y-m-d' }}">{{ article.published_date|date:"M j, Y" }}</time>{% endif %}</span>
+      <strong>{{ article.title }}</strong>
+      {% if article.short_excerpt %}<span class="research-card-excerpt">{{ article.short_excerpt }}</span>{% endif %}
+    </span>
+    <i class="research-card-arrow bi bi-arrow-up-right" aria-hidden="true"></i>
+  </a>
+</article>

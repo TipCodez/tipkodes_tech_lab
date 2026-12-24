@@ -1,0 +1,40 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/project-order.css' %}">
+{% endblock %}
+{% block extrahead %}{{ block.super }}
+<script src="{% static 'js/project-order.js' %}" defer></script>
+{% endblock %}
+{% block breadcrumbs %}
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Home</a> &rsaquo; <a href="{% url 'admin:core_project_changelist' %}">Projects</a> &rsaquo; Arrange projects</div>
+{% endblock %}
+{% block content %}
+{% if projects %}
+<form method="post" class="project-order">
+  {% csrf_token %}
+  <input type="hidden" name="original_order" value="{{ original_order }}">
+  <ol id="project-order-list" class="project-order-list">
+    {% for project in projects %}
+    <li class="project-order-item">
+      <span class="project-order-handle" draggable="true" aria-hidden="true" title="Drag to reorder">&#8942;&#8942;</span>
+      <div class="project-order-title">
+        <strong>{{ project.title }}</strong>
+        <span>{% if project.is_public %}Published{% else %}Draft{% endif %}</span>
+      </div>
+      <div class="project-order-actions">
+        <button type="button" data-move="up" aria-label="Move {{ project.title }} up" title="Move up">&#8593;</button>
+        <button type="button" data-move="down" aria-label="Move {{ project.title }} down" title="Move down">&#8595;</button>
+      </div>
+      <input type="hidden" name="project_order" value="{{ project.pk }}">
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="project-order-status" id="project-order-status" role="status"></p>
+  <div class="submit-row"><input type="submit" value="Save order"></div>
+</form>
+{% else %}
+<p>No projects found.</p>
+<a href="{% url 'admin:core_project_add' %}">Add project</a>
+{% endif %}
+{% endblock %}

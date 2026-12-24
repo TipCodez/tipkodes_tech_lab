@@ -2,15 +2,18 @@
 {% block title %}{% if site_profile %}{{ site_profile.full_name }} | {% endif %}TIPKODES TECH LAB{% endblock %}
 {% block content %}
 <section class="detail-hero home-intro">
-  <div class="container">
-    <h1>{% if site_profile %}{{ site_profile.full_name }}{% else %}TIPKODES TECH LAB{% endif %}</h1>
-    {% if site_profile.professional_title %}<p>{{ site_profile.professional_title }}</p>{% endif %}
-    {% if site_profile.short_bio %}<p class="hero-copy">{{ site_profile.short_bio|truncatewords:30 }}</p>{% endif %}
-    <div class="hero-actions">
-      {% if public_projects %}<a class="btn btn-lab" href="#projects">View projects</a>{% endif %}
-      {% if site_resume.cv_file %}<a class="btn btn-ghost" href="{{ site_resume.cv_file.url }}"><i class="bi bi-download" aria-hidden="true"></i> Download CV</a>
-      {% elif site_resume %}<a class="btn btn-ghost" href="{% url 'resume' %}">View CV</a>{% endif %}
-      <a class="btn btn-ghost" href="{% url 'contact' %}">Contact</a>
+  <div class="container academic-intro">
+    {% if site_profile.profile_photo %}<img class="academic-portrait" src="{{ site_profile.profile_photo.url }}" alt="Profile image for {{ site_profile.full_name }}" width="208" height="208">{% endif %}
+    <div>
+      <h1>{% if site_profile %}{{ site_profile.full_name }}{% else %}TIPKODES TECH LAB{% endif %}</h1>
+      {% if site_profile.professional_title %}<p class="academic-role">{{ site_profile.professional_title }}</p>{% endif %}
+      {% if site_profile.short_bio %}<p class="hero-copy">{{ site_profile.short_bio|truncatewords:40 }}</p>{% endif %}
+      <div class="hero-actions">
+        {% if public_projects %}<a class="btn btn-lab" href="#projects">View projects</a>{% endif %}
+        {% if site_resume %}<a class="btn btn-ghost" href="{% url 'resume' %}">View CV</a>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'contact' %}">Contact</a>
+      </div>
+      {% include "profile_socials.html" with profile=site_profile linked_profiles=portfolio_social_profiles only %}
     </div>
   </div>
 </section>
@@ -19,16 +22,42 @@
   <div class="container">
     <div class="section-heading">
       <h2 id="home-projects-title">Projects</h2>
-      <a href="{% url 'projects' %}">Browse and filter</a>
+      <a href="{% url 'projects' %}">All project details</a>
     </div>
-    <div class="row g-4">
+    <ul class="project-index">
       {% for item in public_projects %}
-        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="project" item=item %}</div>
+        <li><a href="{{ item.get_absolute_url }}">{{ item.title }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+{% if latest_blogs %}
+<section id="blog" class="home-blog alt-section" aria-labelledby="home-blog-title">
+  <div class="container">
+    <div class="section-heading">
+      <h2 id="home-blog-title">Blog</h2>
+      <a href="{% url 'blog' %}">All posts</a>
+    </div>
+    <div class="research-article-grid">
+      {% for item in latest_blogs %}
+        {% include "research_article_card.html" with article=item only %}
       {% endfor %}
     </div>
   </div>
 </section>
 {% endif %}
+
+{% if latest_findings %}
+<section class="section-pad">
+  <div class="container">
+    <div class="section-heading compact"><h2>Security Findings</h2><a href="{% url 'findings' %}">All findings</a></div>
+    <div class="stack-list">{% for item in latest_findings %}<a href="{{ item.get_absolute_url }}"><span class="severity severity-{{ item.severity|lower }}">{{ item.severity }}</span><strong>{{ item.title }}</strong></a>{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+
 <section class="section-pad alt-section">
   <div class="container">
     <div class="stats-grid">
@@ -36,27 +65,6 @@
     </div>
   </div>
 </section>
-
-{% if latest_blogs or latest_findings %}
-<section class="section-pad alt-section">
-  <div class="container">
-    <div class="row g-4">
-      {% if latest_blogs %}
-      <div class="col-lg">
-        <div class="section-heading compact"><h2>Writing</h2><a href="{% url 'blog' %}">All posts</a></div>
-        <div class="stack-list">{% for item in latest_blogs %}<a href="{{ item.get_absolute_url }}">{% if item.category %}<span>{{ item.category.name }}</span>{% endif %}<strong>{{ item.title }}</strong></a>{% endfor %}</div>
-      </div>
-      {% endif %}
-      {% if latest_findings %}
-      <div class="col-lg">
-        <div class="section-heading compact"><h2>Security Findings</h2><a href="{% url 'findings' %}">All findings</a></div>
-        <div class="stack-list">{% for item in latest_findings %}<a href="{{ item.get_absolute_url }}"><span class="severity severity-{{ item.severity|lower }}">{{ item.severity }}</span><strong>{{ item.title }}</strong></a>{% endfor %}</div>
-      </div>
-      {% endif %}
-    </div>
-  </div>
-</section>
-{% endif %}
 {% if featured_certificates %}
 <section class="section-pad">
   <div class="container">

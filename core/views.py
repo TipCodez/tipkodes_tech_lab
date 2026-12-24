@@ -14,16 +14,14 @@ from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import BlogCommentForm, CertificateVerificationForm, ContactForm, NewsletterSubscriptionForm
+from .forms import BlogCommentForm, ContactForm, NewsletterSubscriptionForm
 from .models import (
     BlogPost,
-    CareerTrack,
     Category,
     Certificate,
     CloudPost,
     CyberFinding,
     DeploymentEntry,
-    ExternalProfile,
     GalleryImage,
     NewsletterSubscription,
     Profile,
@@ -111,13 +109,13 @@ def simple_pdf_response(filename, title, lines):
     return response
 
 def home(request):
-    public_projects = list(Project.objects.published().select_related("category"))
+    public_projects = list(Project.objects.published())
     return render(
         request,
         "home.html",
         {
             "public_projects": public_projects,
-            "latest_blogs": BlogPost.objects.published()[:3],
+            "latest_blogs": BlogPost.objects.published().select_related("category")[:4],
             "latest_findings": CyberFinding.objects.filter(is_public=True)[:3],
             "featured_certificates": Certificate.objects.filter(is_public=True, featured=True)[:4],
             "skills_preview": Skill.objects.all()[:12],
@@ -140,43 +138,13 @@ def about(request):
         {
             "profile": Profile.objects.order_by("-updated_at").first(),
             "site_resume": Resume.objects.order_by("-updated_at").first(),
-        },
-    )
-
-
-def career_tracks(request):
-    qs = filter_by_category(request, CareerTrack.objects.select_related("category"))
-    q = request.GET.get("q")
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(short_description__icontains=q) | Q(tools_used__icontains=q))
-    return render(
-        request,
-        "career_tracks.html",
-        page_context(
-            "Career Tracks",
-            "Cybersecurity, Python, cloud computing, and software engineering.",
-            paginate(request, qs),
-            Category.objects.filter(category_type=Category.CategoryType.CAREER),
-        ),
-    )
-
-
-def career_track_detail(request, slug):
-    track = get_object_or_404(CareerTrack, slug=slug)
-    return render(
-        request,
-        "career_track_detail.html",
-        {
-            "track": track,
-            "related_projects": track.projects.published()[:6],
-            "related_blogs": BlogPost.objects.published().filter(full_content__icontains=track.title)[:4],
-            "related_certificates": track.certificates.filter(is_public=True)[:6],
+            "research_projects": Project.objects.published().filter(status=Project.Status.RESEARCH),
         },
     )
 
 
 def projects(request):
-    qs = filter_by_category(request, Project.objects.published().select_related("category", "career_track"))
+    qs = filter_by_category(request, Project.objects.published().select_related("category"))
     if request.GET.get("hosted") == "1":
         qs = qs.exclude(live_demo_link="")
     q = request.GET.get("q")
@@ -193,7 +161,7 @@ def projects(request):
 
 
 def project_detail(request, slug):
-    project = get_object_or_404(Project.objects.published().select_related("category", "career_track").prefetch_related("images"), slug=slug)
+    project = get_object_or_404(Project.objects.published().select_related("category").prefetch_related("images"), slug=slug)
     related_blogs = BlogPost.objects.published().filter(
         Q(full_content__icontains=project.title) | Q(short_excerpt__icontains=project.title)
     )[:4]
@@ -205,12 +173,10 @@ def project_detail(request, slug):
 
 
 def project_report(request, slug):
-    project = get_object_or_404(Project.objects.published().select_related("category", "career_track"), slug=slug)
+    project = get_object_or_404(Project.objects.published().select_related("category"), slug=slug)
     lines = [f"Status: {project.status}", "", project.short_description]
     if project.category:
         lines.append(f"Category: {project.category.name}")
-    if project.career_track:
-        lines.append(f"Career track: {project.career_track.title}")
     for label, value in (
         ("Technologies", project.technologies_used),
         ("Problem solved", project.problem_solved),
@@ -223,47 +189,72 @@ def project_report(request, slug):
     return simple_pdf_response(f"{project.slug}-report.pdf", project.title, lines)
 
 
-def findings(request):
-    qs = CyberFinding.objects.filter(is_public=True)
-    q = request.GET.get("q")
-    severity = request.GET.get("severity")
-    vulnerability = request.GET.get("vulnerability")
-    target = request.GET.get("target")
+LAB_TOPICS = (
+    ("python", "Python"),
+    ("cloud", "Cloud Computing"),
+    ("finance", "Finance"),
+    ("findings", "Security Findings"),
+)
+
+
+def legacy_lab_topic(request, topic):
+    params = request.GET.copy()
+    params["topic"] = topic
+    return redirect(f"{reverse('lab_topics')}?{params.urlencode()}")
+
+
+def lab_topics(request):
+    topic = request.GET.get("topic", "")
+    if topic not in dict(LAB_TOPICS):
+        topic = ""
+    q = request.GET.get("q", "").strip()
+    python = PythonPost.objects.filter(is_public=True)
+    cloud = filter_by_category(request, CloudPost.objects.filter(is_public=True).select_related("category"))
+    finance = BlogPost.objects.published().filter(
+        Q(category__name__iexact="Finance") | Q(tags__name__iexact="Finance")
+    ).select_related("category").distinct()
+    findings = CyberFinding.objects.filter(is_public=True)
     if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(short_summary__icontains=q) | Q(full_description__icontains=q))
-    if severity:
-        qs = qs.filter(severity=severity)
-    if vulnerability:
-        qs = qs.filter(vulnerability_type__icontains=vulnerability)
-    if target:
-        qs = qs.filter(target_type__icontains=target)
-    return render(request, "findings.html", {"items": paginate(request, qs), "severity_choices": CyberFinding.Severity.choices, "page_title": "Cybersecurity Findings", "page_subtitle": "Ethical findings, lab reports, learning writeups, and responsible disclosure notes."})
+        python = python.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(code_snippet__icontains=q))
+        cloud = cloud.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(steps_notes__icontains=q))
+        finance = finance.filter(Q(title__icontains=q) | Q(short_excerpt__icontains=q) | Q(full_content__icontains=q))
+        findings = findings.filter(Q(title__icontains=q) | Q(short_summary__icontains=q) | Q(full_description__icontains=q))
+
+    if topic == "python":
+        if area := request.GET.get("area"):
+            python = python.filter(python_area__icontains=area)
+        if level := request.GET.get("difficulty"):
+            python = python.filter(difficulty_level=level)
+    if topic == "findings":
+        for param, field in (("severity", "severity"), ("vulnerability", "vulnerability_type__icontains"), ("target", "target_type__icontains")):
+            if value := request.GET.get(param):
+                findings = findings.filter(**{field: value})
+
+    by_topic = {"python": python, "cloud": cloud, "finance": finance, "findings": findings}
+    items = paginate(request, by_topic[topic]) if topic else None
+    sections = []
+    if not topic:
+        for key, label in LAB_TOPICS:
+            entries = list(by_topic[key][:3])
+            if entries:
+                sections.append((key, label, entries))
+    return render(
+        request,
+        "lab_topics.html",
+        {
+            "topic": topic,
+            "topic_tabs": LAB_TOPICS,
+            "items": items,
+            "sections": sections,
+            "difficulty_choices": PythonPost.Difficulty.choices,
+            "severity_choices": CyberFinding.Severity.choices,
+            "cloud_categories": Category.objects.filter(category_type=Category.CategoryType.CLOUD),
+        },
+    )
 
 
 def finding_detail(request, slug):
     return render(request, "finding_detail.html", {"finding": get_object_or_404(CyberFinding, slug=slug, is_public=True)})
-
-
-def python_career(request):
-    qs = PythonPost.objects.filter(is_public=True)
-    q = request.GET.get("q")
-    area = request.GET.get("area")
-    difficulty = request.GET.get("difficulty")
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(code_snippet__icontains=q))
-    if area:
-        qs = qs.filter(python_area__icontains=area)
-    if difficulty:
-        qs = qs.filter(difficulty_level=difficulty)
-    return render(request, "python_career.html", {"items": paginate(request, qs), "difficulty_choices": PythonPost.Difficulty.choices})
-
-
-def cloud_computing(request):
-    qs = filter_by_category(request, CloudPost.objects.filter(is_public=True).select_related("category"))
-    q = request.GET.get("q")
-    if q:
-        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(tools_used__icontains=q) | Q(steps_notes__icontains=q))
-    return render(request, "cloud_computing.html", {"items": paginate(request, qs), "categories": Category.objects.filter(category_type=Category.CategoryType.CLOUD), "featured_items": CloudPost.objects.filter(is_public=True, featured=True)[:3]})
 
 
 def blog(request):
@@ -352,22 +343,11 @@ def video_detail(request, slug):
 
 
 def certificates(request):
-    qs = filter_by_category(request, Certificate.objects.filter(is_public=True).select_related("category", "related_career_track"))
+    qs = filter_by_category(request, Certificate.objects.filter(is_public=True).select_related("category"))
     q = request.GET.get("q")
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(issuing_organization__icontains=q) | Q(description__icontains=q))
     return render(request, "certificates.html", {"items": paginate(request, qs, 12), "categories": Category.objects.filter(category_type=Category.CategoryType.CERTIFICATE)})
-
-
-def verify_certificate(request):
-    form = CertificateVerificationForm(request.GET or None)
-    certificate = None
-    searched = False
-    if form.is_valid():
-        searched = True
-        credential_id = form.cleaned_data["credential_id"].strip()
-        certificate = Certificate.objects.filter(is_public=True, credential_id__iexact=credential_id).first()
-    return render(request, "certificate_verify.html", {"form": form, "certificate": certificate, "searched": searched})
 
 
 def skills(request):
@@ -420,15 +400,6 @@ def testimonials(request):
 def timeline(request):
     qs = TimelineEvent.objects.filter(is_public=True)
     return render(request, "timeline.html", {"items": qs})
-
-
-def integrations(request):
-    origin = request.build_absolute_uri("/")[:-1]
-    profiles = list(ExternalProfile.objects.filter(is_active=True))
-    for profile in profiles:
-        profile.player_embed_url = youtube_embed_url_with_origin(profile.embed_url, origin) if profile.embed_url else ""
-        profile.watch_url = youtube_watch_url(profile.embed_url or profile.profile_url)
-    return render(request, "integrations.html", {"profiles": profiles})
 
 
 def deployment(request):
@@ -560,12 +531,12 @@ def search_results(request):
             (
                 "python",
                 PythonPost.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q)),
-                lambda item: build_search_result(item, "Python", item.title, item.description, reverse("python_career"), item.created_at.date()),
+                lambda item: build_search_result(item, "Python", item.title, item.description, reverse("lab_topics") + "?topic=python", item.created_at.date()),
             ),
             (
                 "cloud",
                 CloudPost.objects.filter(is_public=True).filter(Q(title__icontains=q) | Q(description__icontains=q) | Q(steps_notes__icontains=q)),
-                lambda item: build_search_result(item, "Cloud", item.title, item.description, reverse("cloud_computing"), item.created_at.date()),
+                lambda item: build_search_result(item, "Cloud", item.title, item.description, reverse("lab_topics") + "?topic=cloud", item.created_at.date()),
             ),
         ]
         for key, queryset, serializer in search_sets:

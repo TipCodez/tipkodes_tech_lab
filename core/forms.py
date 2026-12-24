@@ -37,8 +37,3 @@ class BlogCommentForm(forms.ModelForm):
 class NewsletterSubscriptionForm(forms.Form):
     name = forms.CharField(max_length=120, required=False)
     email = forms.EmailField()
-
-class CertificateVerificationForm(forms.Form):
-    credential_id = forms.CharField(
-        max_length=120,
-    )

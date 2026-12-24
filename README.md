@@ -7,7 +7,7 @@ TIPKODES TECH LAB is a Django and Bootstrap portfolio for projects, technical wr
 - Project portfolio with screenshots, repository links, and live sites
 - Writing, research findings, certificates, and downloadable CV and project documents
 - Search across published work and a contact form that saves messages
-- Lab navigation for career tracks, findings, Python, cloud computing, media, skills, and supporting pages
+- A shared Lab Topics page for Python, cloud computing, finance articles, and security findings
 - Moderated blog comments, reactions, newsletter signups, and downloadable project reports
 - Admin dashboard with subscriber, comment, and page-view counts
 - Django Admin for editing content and controlling what is published
@@ -125,7 +125,31 @@ For media uploads on Render, local uploaded files are not durable across deploys
 
 For manual free Web Service setup, copy the values from `render.env.example` into Render's Environment tab.
 
+## Updating the Academic Profile
+
+In Django Admin, select **Edit profile and logo**, then open your existing profile. Upload the portrait and logo under **Identity**. Keep education, technology, career goals, tools, and mission under **Story**. Use **Academic experience** to edit tutorials and volunteering. Social links appear on Home, About, and in the footer. Update your CV PDF separately under **Resumes**.
+
+Use **Research** on the same profile to update the research experience, interests, and statement shown on About. Add one interest per line in the form `Topic: description`.
+
+The homepage lists published project titles first, then published blog posts. A published project with **Research Stage** status also appears under **Research Projects** on About.
+
+## Admin Password Recovery
+
+On the admin sign-in page, click **Forgotten your password or username?** and enter the email address on your active staff user account under **Users**. The public profile email is separate.
+
+- Set the existing SMTP settings and `DEFAULT_FROM_EMAIL` on a host that supports outbound SMTP. Free Render web services block outbound SMTP ports 25, 465, and 587; they require a separately configured HTTPS mail provider instead.
+- For a custom domain, set `ADMIN_PASSWORD_RESET_DOMAIN` to the public hostname without a scheme or trailing slash. Render's service hostname is used by default. Production reset links use HTTPS.
+- Without email delivery, an authorized maintainer can run `python manage.py changepassword <username>` in a trusted terminal connected to the deployed database. Enter the password at the private prompt, not in source code or chat.
+
+## Lab Topics
+
+The old Python, cloud, and findings URLs redirect to their tabs under **Lab Topics**. Published blog posts in the **Finance** category or with the **Finance** tag appear in its tab. Article cards prefer the featured image, then the sharing image, then an image already embedded in the post.
+
+Career Tracks, Certificate Verification, and Integrations are no longer public pages. Certificate records and existing social links are preserved. Former career-track and integration records are retained; no database deletion is performed.
+
 ## Updating Projects
+
+Select **Arrange projects** on the dashboard or project list. Drag a project to its new position or use the arrow buttons, then select **Save order**. Published projects follow that order on the homepage and Projects page; drafts stay hidden. Newly added projects appear after the ordered entries until you place them.
 
 1. Open Django Admin and select **Manage projects**. For entries with a live URL, select **Manage hosted projects**.
 2. Edit repository URLs, live site URLs, status, and publication or featured flags directly in the list. Select **Save** once per page after editing.

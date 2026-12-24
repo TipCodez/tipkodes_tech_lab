@@ -1,18 +1,21 @@
-from django import forms
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.http import HttpResponseNotAllowed
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.urls import path
 from django.utils import timezone
 
 from .models import (
     BlogComment,
     BlogPost,
-    CareerTrack,
     Category,
     Certificate,
     CloudPost,
     ContactMessage,
     CyberFinding,
     DeploymentEntry,
-    ExternalProfile,
     GalleryImage,
     NewsletterSubscription,
     PageView,
@@ -36,25 +39,16 @@ admin.site.index_title = "Content Management"
 admin.site.index_template = "admin/index.html"
 
 
-class ProfileAdminForm(forms.ModelForm):
-    class Meta:
-        model = Profile
-        fields = "__all__"
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["profile_photo"].required = False
-
-
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
-    form = ProfileAdminForm
     list_display = ("full_name", "professional_title", "email", "updated_at")
     search_fields = ("full_name", "professional_title", "short_bio")
     readonly_fields = ("created_at", "updated_at")
     fieldsets = (
-        ("Identity", {"fields": ("full_name", "professional_title", "tagline", "short_bio", "profile_photo")}),
+        ("Identity", {"fields": ("full_name", "professional_title", "tagline", "short_bio", "profile_photo", "site_logo")}),
         ("Story", {"fields": ("biography", "education", "technology_journey", "cybersecurity_journey", "python_journey", "cloud_journey", "career_goals", "tools_used", "mission")}),
+        ("Academic experience", {"fields": ("teaching_experience", "volunteer_teaching")}),
+        ("Research", {"fields": ("research_experience", "research_interests", "research_statement")}),
         ("Contact", {"fields": ("email", "phone", "location")}),
         ("Social Media", {"fields": ("github", "facebook", "tiktok", "youtube", "linkedin", "twitter", "instagram", "snapchat", "whatsapp")}),
         ("Dates", {"fields": ("created_at", "updated_at")}),
@@ -97,17 +91,11 @@ class HostedProjectFilter(admin.SimpleListFilter):
         return queryset
 
 
-@admin.register(CareerTrack)
-class CareerTrackAdmin(admin.ModelAdmin):
-    list_display = ("title", "category", "progress_level", "status", "start_date")
-    list_filter = ("category", "progress_level", "status")
-    search_fields = ("title", "short_description", "full_description", "tools_used")
-    prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
+    change_list_template = "admin/core/project/change_list.html"
     inlines = [ProjectImageInline]
     list_display = ("title", "github_link", "live_demo_link", "status", "is_public", "featured")
     list_editable = ("github_link", "live_demo_link", "status", "is_public", "featured")
@@ -116,9 +104,57 @@ class ProjectAdmin(admin.ModelAdmin):
     readonly_fields = ("slug",)
     fieldsets = (
         (None, {"fields": ("title", "short_description", "github_link", "live_demo_link", "status", "is_public", "featured")}),
-        ("Write-up and classification", {"classes": ("collapse",), "fields": ("full_description", "problem_solved", "key_features", "technologies_used", "category", "career_track", "date_started", "date_completed", "slug")}),
+        ("Write-up and classification", {"classes": ("collapse",), "fields": ("full_description", "problem_solved", "key_features", "technologies_used", "category", "date_started", "date_completed", "slug")}),
         ("Media and documentation", {"classes": ("collapse",), "fields": ("main_image", "video_demo_link", "pdf_documentation")}),
     )
+
+
+    def get_urls(self):
+        return [
+            path("reorder/", self.admin_site.admin_view(self.reorder_view), name="core_project_reorder"),
+        ] + super().get_urls()
+
+    def reorder_view(self, request):
+        if not self.has_change_permission(request):
+            raise PermissionDenied
+        if request.method not in {"GET", "POST"}:
+            return HttpResponseNotAllowed(["GET", "POST"])
+
+        queryset = self.get_queryset(request)
+        status = 200
+        if request.method == "POST":
+            with transaction.atomic(using=queryset.db):
+                list(queryset.order_by("pk").select_for_update().values_list("pk", flat=True))
+                projects = list(queryset)
+                by_id = {str(item.pk): item for item in projects}
+                submitted = request.POST.getlist("project_order")
+                if request.POST.get("original_order") != ",".join(by_id):
+                    messages.error(request, "The project list changed. Review the current order and try again.")
+                    status = 409
+                elif len(submitted) != len(by_id) or set(submitted) != set(by_id):
+                    messages.error(request, "Include every project exactly once.")
+                    status = 400
+                else:
+                    changed = []
+                    for priority, item_id in enumerate(submitted, start=1):
+                        item = by_id[item_id]
+                        if item.display_order != priority:
+                            item.display_order = priority
+                            changed.append(item)
+                    Project.objects.using(queryset.db).bulk_update(changed, ["display_order"])
+                    messages.success(request, "Project order saved.")
+                    return redirect("admin:core_project_reorder")
+        else:
+            projects = list(queryset)
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": "Arrange projects",
+            "opts": self.model._meta,
+            "projects": projects,
+            "original_order": ",".join(str(item.pk) for item in projects),
+        }
+        return TemplateResponse(request, "admin/core/project/reorder.html", context, status=status)
 
 
 @admin.register(CyberFinding)
@@ -220,6 +256,7 @@ class VideoAdmin(admin.ModelAdmin):
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
+    exclude = ("related_career_track",)
     list_display = ("title", "issuing_organization", "category", "featured", "date_issued", "credential_id", "is_public")
     list_filter = ("category", "featured", "issuing_organization", "is_public")
     search_fields = ("title", "issuing_organization", "description", "credential_id")
@@ -243,12 +280,6 @@ class TimelineEventAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
 
 
-@admin.register(ExternalProfile)
-class ExternalProfileAdmin(admin.ModelAdmin):
-    list_display = ("display_name", "platform", "username", "followers", "public_items", "total_views", "is_active")
-    list_filter = ("platform", "is_active")
-    search_fields = ("display_name", "username", "headline", "profile_url")
-    readonly_fields = ("created_at", "updated_at")
 
 
 @admin.register(DeploymentEntry)

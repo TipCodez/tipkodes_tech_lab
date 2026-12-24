@@ -24,16 +24,16 @@
 
     {% if featured_posts %}
     <div class="section-heading compact"><h2>Featured Writing</h2></div>
-    <div class="row g-4 mb-4">
+    <div class="research-article-grid mb-4">
       {% for item in featured_posts %}
-        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>
+        {% include "research_article_card.html" with article=item only %}
       {% endfor %}
     </div>
     {% endif %}
 
-    <div class="row g-4">
+    <div class="research-article-grid">
       {% for item in items %}
-        <div class="col-md-6 col-xl-4">{% include "partials.html" with card_type="blog" item=item %}</div>
+        {% include "research_article_card.html" with article=item only %}
       {% empty %}
         {% if not featured_posts %}<div class="col"><div class="empty-state">No published posts found.</div></div>{% endif %}
       {% endfor %}

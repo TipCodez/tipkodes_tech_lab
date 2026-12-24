@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Lab Topics | TIPKODES TECH LAB{% endblock %}
+{% block content %}
+{% include "page_header.html" with page_title="Lab Topics" %}
+<section class="section-pad lab-topics">
+  <div class="container">
+    <nav class="topic-tabs" aria-label="Lab topics">
+      <a class="btn btn-ghost" href="{% url 'lab_topics' %}" {% if not topic %}aria-current="page"{% endif %}>All Topics</a>
+      {% for key, label in topic_tabs %}
+        <a class="btn btn-ghost" href="?topic={{ key }}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <form class="filter-bar topic-filter" method="get">
+      {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
+      <label>Search topics<input type="search" name="q" value="{{ request.GET.q }}"></label>
+      {% if topic == "python" %}
+        <label>Python area<input name="area" value="{{ request.GET.area }}"></label>
+        <label>Difficulty<select name="difficulty"><option value="">All levels</option>{% for value,label in difficulty_choices %}<option value="{{ value }}" {% if request.GET.difficulty == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      {% elif topic == "cloud" %}
+        <label>Category<select name="category"><option value="">All categories</option>{% for cat in cloud_categories %}<option value="{{ cat.slug }}" {% if request.GET.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>{% endfor %}</select></label>
+      {% elif topic == "findings" %}
+        <label>Vulnerability type<input name="vulnerability" value="{{ request.GET.vulnerability }}"></label>
+        <label>Target type<input name="target" value="{{ request.GET.target }}"></label>
+        <label>Severity<select name="severity"><option value="">All severities</option>{% for value,label in severity_choices %}<option value="{{ value }}" {% if request.GET.severity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      {% endif %}
+      <button class="btn btn-lab" type="submit"><i class="bi bi-search" aria-hidden="true"></i> Search</button>
+    </form>
+    {% if topic %}
+      {% if topic == "findings" %}<p class="ethical-note">These findings cover authorized testing, lab work, and responsible disclosure.</p>{% endif %}
+      {% include "lab_topic_cards.html" with key=topic entries=items %}
+      {% include "pagination.html" %}
+    {% else %}
+      {% for key, label, entries in sections %}
+        <section class="topic-group">
+          <div class="section-heading compact"><h2>{{ label }}</h2><a href="?topic={{ key }}{% if request.GET.q %}&amp;q={{ request.GET.q|urlencode }}{% endif %}">View all</a></div>
+          {% include "lab_topic_cards.html" %}
+        </section>
+      {% empty %}
+        <p>No published entries match this view.</p>
+      {% endfor %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

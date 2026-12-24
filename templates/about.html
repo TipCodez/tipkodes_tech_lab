@@ -7,18 +7,54 @@
   <div class="container narrow">
     <div class="content-stack">
       <section>
-        {% if profile.profile_photo %}<div class="profile-panel mb-3"><img src="{{ profile.profile_photo.url }}" alt="{{ profile.full_name }}"></div>{% endif %}
+        {% if profile.profile_photo %}<div class="profile-panel mb-3"><img src="{{ profile.profile_photo.url }}" alt="Profile image for {{ profile.full_name }}"></div>{% endif %}
         <h2>{{ profile.full_name }}</h2>
         {% if profile.professional_title %}<p>{{ profile.professional_title }}</p>{% endif %}
         {{ profile.biography|default:profile.short_bio|linebreaks }}
+        {% include "profile_socials.html" with profile=profile linked_profiles=portfolio_social_profiles only %}
       </section>
       {% if profile.education %}<section><h2>Education</h2>{{ profile.education|linebreaks }}</section>{% endif %}
       {% if profile.technology_journey %}<section><h2>Technology</h2>{{ profile.technology_journey|linebreaks }}</section>{% endif %}
       {% if profile.career_goals %}<section><h2>Career Goals</h2>{{ profile.career_goals|linebreaks }}</section>{% endif %}
       {% if profile.tools_used %}<section><h2>Tools</h2>{{ profile.tools_used|linebreaks }}</section>{% endif %}
       {% if profile.mission %}<section><h2>Mission</h2>{{ profile.mission|linebreaks }}</section>{% endif %}
+      {% if profile.research_experience or profile.research_statement or profile.teaching_experience or profile.volunteer_teaching %}
+      <section class="profile-experience">
+        <h2>Experience</h2>
+        {% if profile.research_experience %}<h3>Research Experience</h3>{{ profile.research_experience|linebreaks }}{% endif %}
+        {% if profile.research_statement %}<p><a class="card-link" href="#research-statement">Read my research statement <i class="bi bi-arrow-right" aria-hidden="true"></i></a></p>{% endif %}
+        {% if profile.teaching_experience %}<h3>Tutorials</h3>{{ profile.teaching_experience|linebreaks }}{% endif %}
+        {% if profile.volunteer_teaching %}<h3>Volunteering</h3>{{ profile.volunteer_teaching|linebreaks }}{% endif %}
+      </section>
+      {% endif %}
       {% if site_resume.cv_file %}<a class="btn btn-lab" href="{{ site_resume.cv_file.url }}">Download CV</a>{% endif %}
     </div>
+    {% if profile.research_topics %}
+    <section class="research-profile" aria-labelledby="research-interests-title">
+      <h2 id="research-interests-title">Research Interests</h2>
+      <dl class="research-interests">
+        {% for topic, detail in profile.research_topics %}
+        <div><dt>{{ topic }}</dt>{% if detail %}<dd>{{ detail }}</dd>{% endif %}</div>
+        {% endfor %}
+      </dl>
+    </section>
+    {% endif %}
+    {% if profile.research_statement %}
+    <section id="research-statement" class="research-profile" aria-labelledby="research-statement-title">
+      <h2 id="research-statement-title">Research Statement</h2>
+      {{ profile.research_statement|linebreaks }}
+    </section>
+    {% endif %}
+    {% if research_projects %}
+    <section class="research-profile" aria-labelledby="research-projects-title">
+      <h2 id="research-projects-title">Research Projects</h2>
+      <ul class="project-index">
+        {% for item in research_projects %}
+          <li><a href="{{ item.get_absolute_url }}">{{ item.title }}<i class="bi bi-arrow-right" aria-hidden="true"></i></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
   </div>
 </section>
 {% endif %}

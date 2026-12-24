@@ -9,7 +9,7 @@
       if (icon) icon.className = theme === "light" ? "bi bi-moon-stars" : "bi bi-sun";
     }
   };
-  setTheme(localStorage.getItem("tipkodes-theme") || "dark");
+  setTheme(localStorage.getItem("tipkodes-theme") || "light");
   if (themeToggle) {
     themeToggle.addEventListener("click", () => {
       setTheme(root.dataset.theme === "light" ? "dark" : "light");

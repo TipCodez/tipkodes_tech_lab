@@ -3,12 +3,10 @@ from django import template
 from core.models import (
     BlogComment,
     BlogPost,
-    CareerTrack,
     Certificate,
     CloudPost,
     ContactMessage,
     CyberFinding,
-    ExternalProfile,
     GalleryImage,
     NewsletterSubscription,
     PageView,
@@ -32,7 +30,6 @@ def dashboard_stats():
         "blogs": BlogPost.objects.count(),
         "published_blogs": BlogPost.objects.published().count(),
         "findings": CyberFinding.objects.count(),
-        "tracks": CareerTrack.objects.count(),
         "python_posts": PythonPost.objects.count(),
         "cloud_posts": CloudPost.objects.count(),
         "gallery": GalleryImage.objects.count(),
@@ -47,5 +44,4 @@ def dashboard_stats():
         "reactions": Reaction.objects.count(),
         "testimonials": Testimonial.objects.filter(is_public=True).count(),
         "timeline_events": TimelineEvent.objects.filter(is_public=True).count(),
-        "external_profiles": ExternalProfile.objects.filter(is_active=True).count(),
     }

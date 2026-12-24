@@ -125,6 +125,11 @@ class Profile(TimeStampedModel):
     short_bio = models.TextField(blank=True)
     biography = models.TextField(blank=True)
     education = models.TextField(blank=True)
+    research_experience = models.TextField(blank=True)
+    research_interests = models.TextField(blank=True, help_text="One interest per line. Use Topic: details to add a description.")
+    research_statement = models.TextField(blank=True)
+    teaching_experience = models.TextField("Tutorials", blank=True)
+    volunteer_teaching = models.TextField("Volunteering", blank=True)
     technology_journey = models.TextField(blank=True)
     cybersecurity_journey = models.TextField(blank=True)
     python_journey = models.TextField(blank=True)
@@ -133,6 +138,7 @@ class Profile(TimeStampedModel):
     tools_used = models.TextField(blank=True, help_text="Comma-separated tools.")
     mission = models.TextField(blank=True)
     profile_photo = models.ImageField(upload_to="profile/", blank=True, validators=[validate_image_file])
+    site_logo = models.ImageField(upload_to="branding/", blank=True, validators=[validate_image_file])
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=40, blank=True)
     location = models.CharField(max_length=120, blank=True)
@@ -145,6 +151,15 @@ class Profile(TimeStampedModel):
     snapchat = models.URLField(blank=True)
     whatsapp = models.URLField(blank=True)
     twitter = models.URLField(blank=True, verbose_name="X / Twitter")
+
+    @property
+    def research_topics(self):
+        topics = []
+        for line in self.research_interests.splitlines():
+            name, _, detail = line.partition(":")
+            if name.strip():
+                topics.append((name.strip(), detail.strip()))
+        return topics
 
     def __str__(self):
         return self.full_name
@@ -261,9 +276,10 @@ class Project(SluggedModel):
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.IN_PROGRESS)
     featured = models.BooleanField(default=False)
     is_public = models.BooleanField(default=False, verbose_name="Published")
+    display_order = models.PositiveIntegerField(null=True, blank=True, editable=False)
 
     class Meta:
-        ordering = ["-featured", "-created_at"]
+        ordering = [models.F("display_order").asc(nulls_last=True), "-featured", "-created_at", "pk"]
 
     def get_absolute_url(self):
         return reverse("project_detail", kwargs={"slug": self.slug})

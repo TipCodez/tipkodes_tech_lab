@@ -1,6 +1,6 @@
 {% load static %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,7 +15,7 @@
   <nav class="navbar navbar-expand-lg fixed-top lab-navbar">
     <div class="container">
       <a class="navbar-brand" href="{% url 'home' %}">
-        <span class="brand-mark">TK</span>
+        {% if site_profile.site_logo %}<img class="brand-logo" src="{{ site_profile.site_logo.url }}" alt="" width="38" height="38">{% else %}<span class="brand-mark" aria-hidden="true">TK</span>{% endif %}
         <span>TIPKODES TECH LAB</span>
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-label="Toggle navigation">
@@ -26,23 +26,18 @@
           {% if site_profile %}<li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>{% endif %}
           {% if portfolio_has_projects %}<li class="nav-item"><a class="nav-link" href="{% url 'projects' %}">Projects</a></li>{% endif %}
           {% if site_resume %}<li class="nav-item"><a class="nav-link" href="{% url 'resume' %}">CV</a></li>{% endif %}
-          {% if portfolio_has_blogs %}<li class="nav-item"><a class="nav-link" href="{% url 'blog' %}">Writing</a></li>{% endif %}
+          {% if portfolio_has_blogs %}<li class="nav-item"><a class="nav-link" href="{% url 'blog' %}">Blog</a></li>{% endif %}
           {% if portfolio_has_certificates %}<li class="nav-item"><a class="nav-link" href="{% url 'certificates' %}">Credentials</a></li>{% endif %}
           <li class="nav-item dropdown">
             <button class="nav-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Lab</button>
             <ul class="dropdown-menu dropdown-menu-end">
-              <li><a class="dropdown-item" href="{% url 'career_tracks' %}">Career Tracks</a></li>
-              <li><a class="dropdown-item" href="{% url 'findings' %}">Findings</a></li>
-              <li><a class="dropdown-item" href="{% url 'python_career' %}">Python</a></li>
-              <li><a class="dropdown-item" href="{% url 'cloud_computing' %}">Cloud Computing</a></li>
+              <li><a class="dropdown-item" href="{% url 'lab_topics' %}">Lab Topics</a></li>
               <li><a class="dropdown-item" href="{% url 'gallery' %}">Gallery</a></li>
               <li><a class="dropdown-item" href="{% url 'videos' %}">Videos</a></li>
               <li><a class="dropdown-item" href="{% url 'certificates' %}">Certificates</a></li>
-              <li><a class="dropdown-item" href="{% url 'verify_certificate' %}">Verify Certificate</a></li>
               <li><a class="dropdown-item" href="{% url 'skills' %}">Skills</a></li>
               <li><a class="dropdown-item" href="{% url 'timeline' %}">Timeline</a></li>
               <li><a class="dropdown-item" href="{% url 'testimonials' %}">Testimonials</a></li>
-              <li><a class="dropdown-item" href="{% url 'integrations' %}">Integrations</a></li>
               <li><a class="dropdown-item" href="{% url 'deployment' %}">Deployment</a></li>
             </ul>
           </li>
@@ -76,24 +71,14 @@
       <div class="row g-4 align-items-start">
         <div class="col-lg-5">
           <h2 class="h5">TIPKODES TECH LAB</h2>
-          <p>Cybersecurity, Python, Cloud Computing, and Real-World Tech Projects.</p>
-          <div class="socials">
-            {% if site_profile.github %}<a href="{{ site_profile.github }}" target="_blank" rel="noopener" aria-label="GitHub"><i class="bi bi-github"></i></a>{% endif %}
-            {% if site_profile.facebook %}<a href="{{ site_profile.facebook }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>{% endif %}
-            {% if site_profile.tiktok %}<a href="{{ site_profile.tiktok }}" target="_blank" rel="noopener" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>{% endif %}
-            {% if site_profile.youtube %}<a href="{{ site_profile.youtube }}" target="_blank" rel="noopener" aria-label="YouTube"><i class="bi bi-youtube"></i></a>{% endif %}
-            {% if site_profile.linkedin %}<a href="{{ site_profile.linkedin }}" target="_blank" rel="noopener" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>{% endif %}
-            {% if site_profile.twitter %}<a href="{{ site_profile.twitter }}" target="_blank" rel="noopener" aria-label="X"><i class="bi bi-twitter-x"></i></a>{% endif %}
-            {% if site_profile.instagram %}<a href="{{ site_profile.instagram }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>{% endif %}
-            {% if site_profile.snapchat %}<a href="{{ site_profile.snapchat }}" target="_blank" rel="noopener" aria-label="Snapchat"><i class="bi bi-snapchat"></i></a>{% endif %}
-            {% if site_profile.whatsapp %}<a href="{{ site_profile.whatsapp }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>{% endif %}
-          </div>
+          {% if site_profile.full_name %}<p>{{ site_profile.full_name }}</p>{% endif %}
+          {% include "profile_socials.html" with profile=site_profile linked_profiles=portfolio_social_profiles only %}
         </div>
         <div class="col-lg-7">
           <div class="footer-links">
             {% if portfolio_has_projects %}<a href="{% url 'projects' %}">Projects</a>{% endif %}
             {% if site_resume %}<a href="{% url 'resume' %}">CV</a>{% endif %}
-            {% if portfolio_has_blogs %}<a href="{% url 'blog' %}">Writing</a>{% endif %}
+            {% if portfolio_has_blogs %}<a href="{% url 'blog' %}">Blog</a>{% endif %}
             <a href="{% url 'contact' %}">Contact</a>
             {% if request.user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
           </div>

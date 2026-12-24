@@ -1,0 +1,17 @@
+<div class="row g-3">
+  {% for item in entries %}
+    <div class="col-md-6 col-xl-4">
+      {% if key == "python" %}
+      <article class="lab-card reveal"><div class="card-body"><div class="meta-row"><span>{{ item.python_area }}</span><span>{{ item.difficulty_level }}</span></div><h3>{{ item.title }}</h3><p>{{ item.description|truncatewords:35 }}</p>{% if item.code_snippet %}<pre class="code-preview"><code>{{ item.code_snippet|truncatechars:180 }}</code></pre>{% endif %}<div class="hero-actions">{% if item.github_link %}<a class="btn btn-ghost btn-sm" href="{{ item.github_link }}">GitHub</a>{% endif %}{% if item.project_link %}<a class="btn btn-lab btn-sm" href="{{ item.project_link }}">Project</a>{% endif %}</div></div></article>
+      {% elif key == "cloud" %}
+      <article class="lab-card h-100 reveal">{% if item.architecture_diagram %}<div class="media-frame"><img src="{{ item.architecture_diagram.url }}" alt="{{ item.title }}"></div>{% endif %}<div class="card-body"><div class="meta-row"><span>{{ item.cloud_provider|default:"Cloud" }}</span><span>{{ item.category.name|default:"Notes" }}</span></div><h3>{{ item.title }}</h3><p>{{ item.description|truncatewords:28 }}</p><div class="chip-row"><span>{{ item.tools_used|default:"Cloud tools" }}</span></div></div></article>
+      {% elif key == "findings" %}
+      {% include "partials.html" with card_type="finding" item=item %}
+      {% else %}
+      {% include "research_article_card.html" with article=item %}
+      {% endif %}
+    </div>
+  {% empty %}
+    <p>No published entries match this view.</p>
+  {% endfor %}
+</div>

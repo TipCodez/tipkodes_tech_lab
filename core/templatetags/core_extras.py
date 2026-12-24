@@ -7,7 +7,39 @@ from django.utils.safestring import mark_safe
 
 from core.models import Reaction
 
+BLOG_CODE_FENCE = r"```[ \t]*([A-Za-z0-9_-]+)?[ \t]*(?:\r?\n)(.*?)(?:\r?\n)?```"
+
 register = template.Library()
+
+
+@register.simple_tag
+def article_image_url(article):
+    for upload in (article.featured_image, article.og_image):
+        if upload:
+            return upload.url
+
+    content = re.sub(BLOG_CODE_FENCE, "", article.full_content, flags=re.DOTALL)
+    for block in re.finditer(
+        r":::[ \t]*(?:image|screenshot)[ \t]*\r?\n(.*?):::",
+        content,
+        flags=re.DOTALL | re.IGNORECASE,
+    ):
+        lines = [line.strip() for line in block.group(1).splitlines() if line.strip()]
+        if not lines:
+            continue
+        labeled = next((line.split(":", 1)[1].strip() for line in lines if line.lower().startswith("url:")), "")
+        src = labeled or lines[0]
+        if "\\" in src or any(char.isspace() for char in src):
+            continue
+        try:
+            parsed = urlparse(src)
+        except ValueError:
+            continue
+        if src.startswith("/") and not src.startswith("//"):
+            return src
+        if parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username and not parsed.password:
+            return src
+    return ""
 
 
 @register.simple_tag
@@ -77,8 +109,7 @@ def render_blog_content(value):
         )
         return token
 
-    fence_pattern = r"```[ \t]*([A-Za-z0-9_-]+)?[ \t]*(?:\r?\n)(.*?)(?:\r?\n)?```"
-    without_code = re.sub(fence_pattern, stash_code, text, flags=re.DOTALL)
+    without_code = re.sub(BLOG_CODE_FENCE, stash_code, text, flags=re.DOTALL)
 
     def stash_output(match):
         output = escape(match.group(1).strip("\r\n"))

@@ -81,7 +81,6 @@
     <div class="ttl-stat"><strong>{{ stats.reactions }}</strong><span>Reactions</span></div>
     <div class="ttl-stat"><strong>{{ stats.testimonials }}</strong><span>Testimonials</span></div>
     <div class="ttl-stat"><strong>{{ stats.timeline_events }}</strong><span>Timeline Events</span></div>
-    <div class="ttl-stat"><strong>{{ stats.external_profiles }}</strong><span>Integrations</span></div>
     <div class="ttl-stat"><strong>{{ stats.certificates }}</strong><span>Certificates</span></div>
     <div class="ttl-stat"><strong>{{ stats.skills }}</strong><span>Skills</span></div>
     <div class="ttl-stat"><strong>{{ stats.videos }}</strong><span>Videos</span></div>
@@ -90,14 +89,16 @@
 </section>
 {% endif %}
 <div id="content-main">
-  {% if perms.core.change_project or perms.core.add_project or perms.core.change_blogpost or perms.core.change_blogcomment or perms.core.view_pageview or perms.core.view_newslettersubscription %}
+  {% if perms.core.change_project or perms.core.add_project or perms.core.change_blogpost or perms.core.change_blogcomment or perms.core.view_pageview or perms.core.view_newslettersubscription or perms.core.change_profile %}
   <div class="module">
     <h2>Portfolio</h2>
     <ul>
       {% if perms.core.change_project %}<li><a href="{% url 'admin:core_project_changelist' %}">Manage projects</a></li>
-      <li><a href="{% url 'admin:core_project_changelist' %}?hosted=yes">Manage hosted projects</a></li>{% endif %}
+      <li><a href="{% url 'admin:core_project_changelist' %}?hosted=yes">Manage hosted projects</a></li>
+      <li><a href="{% url 'admin:core_project_reorder' %}">Arrange projects</a></li>{% endif %}
       {% if perms.core.add_project %}<li><a href="{% url 'admin:core_project_add' %}">Add project</a></li>{% endif %}
       {% if perms.core.change_blogpost %}<li><a href="{% url 'admin:core_blogpost_changelist' %}">Manage writing</a></li>{% endif %}
+      {% if perms.core.change_profile %}<li><a href="{% url 'admin:core_profile_changelist' %}">Edit profile and logo</a></li>{% endif %}
       {% if perms.core.change_blogcomment %}<li><a href="{% url 'admin:core_blogcomment_changelist' %}?is_approved__exact=0">Review comments</a></li>{% endif %}
       {% if perms.core.view_pageview %}<li><a href="{% url 'admin:core_pageview_changelist' %}">View analytics</a></li>{% endif %}
       {% if perms.core.view_newslettersubscription %}<li><a href="{% url 'admin:core_newslettersubscription_changelist' %}">Manage subscriptions</a></li>{% endif %}
